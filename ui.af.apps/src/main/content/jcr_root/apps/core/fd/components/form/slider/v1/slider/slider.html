@@ -37,22 +37,25 @@
       <div data-sly-call="${questionMark.questionMark @componentId=slider.id, longDescription=slider.description, bemBlock='cmp-adaptiveform-slider'}" data-sly-unwrap></div>
     </div>
     <div class="cmp-adaptiveform-slider__widget-container">
-        <input
-                class="cmp-adaptiveform-slider__widget"
-                id="${widgetId}"
-                title="${slider.tooltipVisible ? '' : slider.tooltipText}"
-                type="range"
-                name="${slider.name}"
-                value="${slider.default}"
-                min="${slider.minimumNumber}"
-                max="${slider.maximumNumber}"
-                step="${slider.step}"
-                data-cmp-data-layer="${slider.data.json}"
-                disabled="${!slider.enabled}"
-                aria-readonly="${slider.readOnly ? 'true' : ''}"
-                aria-required="${slider.required ? 'true' : ''}"
-                aria-describedby="${'{0}__errormessage {0}__shortdescription {0}__longdescription' @ format=slider.id}"
-                dir="auto"/>
+        <div class="cmp-adaptiveform-slider__track">
+            <input
+                    class="cmp-adaptiveform-slider__widget"
+                    id="${widgetId}"
+                    title="${slider.tooltipVisible ? '' : slider.tooltipText}"
+                    type="range"
+                    name="${slider.name}"
+                    value="${slider.default}"
+                    min="${slider.minimumNumber}"
+                    max="${slider.maximumNumber}"
+                    step="${slider.step}"
+                    data-cmp-data-layer="${slider.data.json}"
+                    disabled="${!slider.enabled}"
+                    aria-readonly="${slider.readOnly ? 'true' : ''}"
+                    aria-required="${slider.required ? 'true' : ''}"
+                    aria-describedby="${'{0}__errormessage {0}__shortdescription {0}__longdescription' @ format=slider.id}"
+                    dir="auto"/>
+            <span class="cmp-adaptiveform-slider__tooltip" aria-hidden="true"></span>
+        </div>
         <output class="cmp-adaptiveform-slider__value"
                 for="${widgetId}"
                 aria-hidden="true"></output>

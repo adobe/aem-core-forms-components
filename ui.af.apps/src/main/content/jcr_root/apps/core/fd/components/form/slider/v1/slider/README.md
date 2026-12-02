@@ -52,9 +52,29 @@ BLOCK cmp-adaptiveform-slider
     ELEMENT cmp-adaptiveform-slider__label
     ELEMENT cmp-adaptiveform-slider__questionmark
     ELEMENT cmp-adaptiveform-slider__widget-container
+    ELEMENT cmp-adaptiveform-slider__track
     ELEMENT cmp-adaptiveform-slider__widget
+    ELEMENT cmp-adaptiveform-slider__tooltip
     ELEMENT cmp-adaptiveform-slider__value
     ELEMENT cmp-adaptiveform-slider__shortdescription
     ELEMENT cmp-adaptiveform-slider__longdescription
     ELEMENT cmp-adaptiveform-slider__errormessage
+    MODIFIER cmp-adaptiveform-slider--filled
+    MODIFIER cmp-adaptiveform-slider--empty
 ```
+
+* `cmp-adaptiveform-slider__track` wraps the range input and the tooltip, and is the positioning context for the tooltip.
+* `cmp-adaptiveform-slider__tooltip` is a bubble above the thumb that shows the current value. It appears on hover, focus and drag, and is hidden when the slider is disabled. Its horizontal position comes from the `--cmp-slider-pct` CSS variable (0 to 1), set by the view script.
+* `cmp-adaptiveform-slider--filled` and `cmp-adaptiveform-slider--empty` are added at runtime by the shared form field view, depending on whether the field has a value.
+
+### JavaScript Data Attribute Bindings
+Required for initialization of the component in the form view:
+1. `data-cmp-is="adaptiveFormSlider"`
+2. `data-cmp-adaptiveformcontainer-path="${formstructparser.formContainerPath}"`
+
+Optional, reflecting the current state of the field:
+1. `data-cmp-valid` - whether the field is currently valid (drives the valid and invalid styling)
+2. `data-cmp-required` - whether the field is required
+3. `data-cmp-enabled` - whether the field is enabled
+4. `data-cmp-readonly` - whether the field is read-only
+5. `data-cmp-visible` - whether the field is visible

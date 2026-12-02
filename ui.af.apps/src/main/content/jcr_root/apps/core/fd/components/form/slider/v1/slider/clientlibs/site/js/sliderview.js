@@ -29,7 +29,8 @@
             errorDiv: `.${Slider.bemBlock}__errormessage`,
             qm: `.${Slider.bemBlock}__questionmark`,
             tooltipDiv: `.${Slider.bemBlock}__shortdescription`,
-            valueOutput: `.${Slider.bemBlock}__value`
+            valueOutput: `.${Slider.bemBlock}__value`,
+            valueTooltip: `.${Slider.bemBlock}__tooltip`
         };
 
         constructor(params) {
@@ -70,10 +71,20 @@
 
         #renderValue(value) {
             const output = this.getValueOutput();
+            const tooltip = this.element.querySelector(Slider.selectors.valueTooltip);
             const widget = this.getWidget();
             const text = (value === null || value === undefined || value === '') ? '' : String(value);
             if (output) {
                 output.textContent = text;
+            }
+            if (tooltip) {
+                tooltip.textContent = text;
+                if (widget) {
+                    const min = parseFloat(widget.min) || 0;
+                    const max = widget.max === '' ? 100 : parseFloat(widget.max);
+                    const pct = max > min ? (parseFloat(text) - min) / (max - min) : 0;
+                    tooltip.style.setProperty('--cmp-slider-pct', String(Math.min(1, Math.max(0, pct || 0))));
+                }
             }
             if (widget) {
                 if (text === '') {
