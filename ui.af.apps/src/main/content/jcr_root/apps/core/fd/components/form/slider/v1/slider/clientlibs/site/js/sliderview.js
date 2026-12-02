@@ -21,6 +21,7 @@
         static NS = FormView.Constants.NS;
         static IS = "adaptiveFormSlider";
         static bemBlock = 'cmp-adaptiveform-slider';
+        static MAX_TICKS = 20;
         static selectors  = {
             self: "[data-" + this.NS + '-is="' + this.IS + '"]',
             widget: `.${Slider.bemBlock}__widget`,
@@ -88,12 +89,12 @@
             }
             if (tooltip) {
                 tooltip.textContent = text;
-                if (widget) {
-                    const min = parseFloat(widget.min) || 0;
-                    const max = widget.max === '' ? 100 : parseFloat(widget.max);
-                    const pct = max > min ? (parseFloat(text) - min) / (max - min) : 0;
-                    tooltip.style.setProperty('--cmp-slider-pct', String(Math.min(1, Math.max(0, pct || 0))));
-                }
+            }
+            if (widget && widget.parentElement) {
+                const min = parseFloat(widget.min) || 0;
+                const max = widget.max === '' ? 100 : parseFloat(widget.max);
+                const pct = max > min ? (parseFloat(text) - min) / (max - min) : 0;
+                widget.parentElement.style.setProperty('--cmp-slider-pct', String(Math.min(1, Math.max(0, pct || 0))));
             }
             if (widget) {
                 if (text === '') {
@@ -101,6 +102,26 @@
                 } else {
                     widget.setAttribute('aria-valuetext', text);
                 }
+            }
+        }
+
+        #renderTicks() {
+            const widget = this.getWidget();
+            const track = widget && widget.parentElement;
+            if (!track) {
+                return;
+            }
+            const min = parseFloat(widget.min) || 0;
+            const max = widget.max === '' ? 100 : parseFloat(widget.max);
+            const step = parseFloat(widget.step);
+            const count = Math.round((max - min) / step);
+            // too many ticks would merge into a solid bar
+            if (step > 0 && count >= 1 && count <= Slider.MAX_TICKS) {
+                track.style.setProperty('--cmp-slider-ticks', String(count));
+                track.classList.add(`${Slider.bemBlock}__track--ticks`);
+            } else {
+                track.style.removeProperty('--cmp-slider-ticks');
+                track.classList.remove(`${Slider.bemBlock}__track--ticks`);
             }
         }
 
@@ -241,6 +262,8 @@
             if (widget.value !== '' && (this._model.value === null || this._model.value === undefined)) {
                 this.setModelValue(widget.value);
             }
+            widget.parentElement.classList.add(`${Slider.bemBlock}__track--enhanced`);
+            this.#renderTicks();
             this.#renderValue(widget.value);
         }
 
