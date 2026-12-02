@@ -22,7 +22,24 @@ use(function () {
   var longDescriptionPath = "core/fd/components/af-commons/v1/fieldTemplates/longDescription.html";
   var questionMarkPath = "core/fd/components/af-commons/v1/fieldTemplates/questionMark.html";
   var errorMessagePath = "core/fd/components/af-commons/v1/fieldTemplates/errorMessage.html";
+  var toNumber = function (value, fallback) {
+    var n = parseFloat(value);
+    return isNaN(n) ? fallback : n;
+  };
+  var min = toNumber(properties.get('minimum'), 0);
+  var max = toNumber(properties.get('maximum'), 100);
+  var step = toNumber(properties.get('step'), 0);
+  var range = max - min;
+  var value = toNumber(properties.get('default'), min + range / 2);
+  var pct = range > 0 ? Math.min(1, Math.max(0, (value - min) / range)) : 0;
+  var tickCount = step > 0 ? Math.round(range / step) : 0;
+  var trackStyle = '--cmp-slider-pct: ' + pct;
+  if (tickCount >= 1 && tickCount <= 20) {
+    trackStyle += '; --cmp-slider-ticks: ' + tickCount;
+  }
   return {
+    trackStyle: trackStyle,
+    trackTicksClass: tickCount >= 1 && tickCount <= 20 ? ' cmp-adaptiveform-slider__track--ticks' : '',
     labelPath: labelPath,
     shortDescriptionPath: shortDescriptionPath,
     longDescriptionPath: longDescriptionPath,

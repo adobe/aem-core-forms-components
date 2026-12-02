@@ -37,7 +37,7 @@
       <div data-sly-call="${questionMark.questionMark @componentId=slider.id, longDescription=slider.description, bemBlock='cmp-adaptiveform-slider'}" data-sly-unwrap></div>
     </div>
     <div class="cmp-adaptiveform-slider__widget-container">
-        <div class="cmp-adaptiveform-slider__track">
+        <div class="${'cmp-adaptiveform-slider__track cmp-adaptiveform-slider__track--enhanced{0}' @ format=renderer.trackTicksClass, context='attribute'}" style="${renderer.trackStyle @ context='styleString'}">
             <input
                     class="cmp-adaptiveform-slider__widget"
                     id="${widgetId}"
