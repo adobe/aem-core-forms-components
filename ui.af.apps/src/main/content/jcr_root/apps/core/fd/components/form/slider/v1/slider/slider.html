@@ -23,7 +23,7 @@
      data-sly-use.questionMark="${renderer.questionMarkPath}"
      data-sly-use.formstructparser="com.adobe.cq.forms.core.components.models.form.FormStructureParser"
      data-sly-use.slider="com.adobe.cq.forms.core.components.models.form.Slider"></sly>
-<div class="cmp-adaptiveform-slider"
+<div class="${'cmp-adaptiveform-slider{0}' @ format=renderer.valueModeClass, context='attribute'}"
      data-cmp-is="adaptiveFormSlider"
      data-cmp-visible="${slider.visible ? 'true' : 'false'}"
      data-cmp-enabled="${slider.enabled ? 'true' : 'false'}"
@@ -58,7 +58,8 @@
             <span class="cmp-adaptiveform-slider__min" aria-hidden="true">${slider.minimumNumber}</span>
             <span class="cmp-adaptiveform-slider__max" aria-hidden="true">${slider.maximumNumber}</span>
         </div>
-        <input class="cmp-adaptiveform-slider__input"
+        <input data-sly-test="${renderer.showInput}"
+               class="cmp-adaptiveform-slider__input"
                id="${'{0}-{1}' @ format=[slider.id, 'input']}"
                type="number"
                inputmode="decimal"

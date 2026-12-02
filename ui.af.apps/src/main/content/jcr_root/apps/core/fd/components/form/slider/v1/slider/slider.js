@@ -37,7 +37,10 @@ use(function () {
   if (tickCount >= 1 && tickCount <= 20) {
     trackStyle += '; --cmp-slider-ticks: ' + tickCount;
   }
+  var showInput = String(properties.get('showInput')) !== 'false';
   return {
+    showInput: showInput,
+    valueModeClass: showInput ? '' : ' cmp-adaptiveform-slider--value-always',
     trackStyle: trackStyle,
     trackTicksClass: tickCount >= 1 && tickCount <= 20 ? ' cmp-adaptiveform-slider__track--ticks' : '',
     labelPath: labelPath,
