@@ -30,7 +30,8 @@
             qm: `.${Slider.bemBlock}__questionmark`,
             tooltipDiv: `.${Slider.bemBlock}__shortdescription`,
             valueOutput: `.${Slider.bemBlock}__value`,
-            valueTooltip: `.${Slider.bemBlock}__tooltip`
+            valueTooltip: `.${Slider.bemBlock}__tooltip`,
+            numberInput: `.${Slider.bemBlock}__input`
         };
 
         constructor(params) {
@@ -65,17 +66,25 @@
             return this.element.querySelector(Slider.selectors.qm);
         }
 
+        getNumberInput() {
+            return this.element.querySelector(Slider.selectors.numberInput);
+        }
+
         getValueOutput() {
             return this.element.querySelector(Slider.selectors.valueOutput);
         }
 
-        #renderValue(value) {
+        #renderValue(value, skipNumberInput) {
             const output = this.getValueOutput();
+            const numberInput = this.getNumberInput();
             const tooltip = this.element.querySelector(Slider.selectors.valueTooltip);
             const widget = this.getWidget();
             const text = (value === null || value === undefined || value === '') ? '' : String(value);
             if (output) {
                 output.textContent = text;
+            }
+            if (numberInput && !skipNumberInput) {
+                numberInput.value = text;
             }
             if (tooltip) {
                 tooltip.textContent = text;
@@ -104,8 +113,26 @@
             super.updateEmptyStatus();
         }
 
+        updateEnabled(enabled, state) {
+            super.updateEnabled(enabled, state);
+            const numberInput = this.getNumberInput();
+            if (numberInput) {
+                numberInput.disabled = enabled === false;
+            }
+        }
+
         updateReadOnly(readonly) {
             const widget = this.getWidget();
+            const numberInput = this.getNumberInput();
+            if (numberInput) {
+                if (readonly === true) {
+                    numberInput.setAttribute('aria-readonly', 'true');
+                    numberInput.setAttribute('readonly', 'readonly');
+                } else {
+                    numberInput.removeAttribute('aria-readonly');
+                    numberInput.removeAttribute('readonly');
+                }
+            }
             if (widget) {
                 if (readonly === true) {
                     widget.setAttribute('aria-readonly', 'true');
@@ -119,14 +146,15 @@
         }
 
         updateValidity(validity, state) {
-            const widget = this.getWidget();
-            if (widget) {
-                if (validity && validity.valid === false) {
-                    widget.setAttribute('aria-invalid', 'true');
-                } else {
-                    widget.removeAttribute('aria-invalid');
+            [this.getWidget(), this.getNumberInput()].forEach((el) => {
+                if (el) {
+                    if (validity && validity.valid === false) {
+                        el.setAttribute('aria-invalid', 'true');
+                    } else {
+                        el.removeAttribute('aria-invalid');
+                    }
                 }
-            }
+            });
             super.updateValidity(validity, state);
         }
 
@@ -153,6 +181,40 @@
                 }
                 this.setModelValue(e.target.value);
             });
+            const numberInput = this.getNumberInput();
+            if (numberInput) {
+                const isNumeric = (v) => v !== '' && !isNaN(Number(v));
+                // while typing: move the slider only for complete numbers; the browser clamps and snaps widget.value
+                numberInput.addEventListener('input', () => {
+                    if (this.isReadOnly() || !isNumeric(numberInput.value)) {
+                        return;
+                    }
+                    widget.value = numberInput.value;
+                    this.#renderValue(widget.value, true);
+                });
+                // on commit (blur / Enter): normalize the typed value and write it to the model
+                numberInput.addEventListener('change', () => {
+                    if (this.isReadOnly() || !isNumeric(numberInput.value)) {
+                        numberInput.value = widget.value;
+                        return;
+                    }
+                    widget.value = numberInput.value;
+                    this.#renderValue(widget.value);
+                    this.setModelValue(widget.value);
+                });
+                numberInput.addEventListener('focus', () => {
+                    if (this.element) {
+                        this.setActive();
+                        this.triggerEnter();
+                    }
+                });
+                numberInput.addEventListener('blur', () => {
+                    if (this.element) {
+                        this.setInactive();
+                        this.triggerExit();
+                    }
+                });
+            }
             widget.addEventListener('focus', () => {
                 if (this.element) {
                     this.setActive();

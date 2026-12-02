@@ -21,6 +21,7 @@ Adaptive Form Slider field component written in HTL. Lets users pick a numeric v
 
 * Native HTML5 `<input type="range">`, operable by mouse, touch and keyboard
 * Displays the current value and updates it live while dragging
+* Optional number input next to the slider (`./showInput`), kept in sync with the slider in both directions
 * Configurable minimum, maximum, step and default value
 * Exports `fieldType: "range"` and `type: "number"`, so the value works in rules and calculations
 * Custom constraint messages (minimum, maximum, step)
@@ -44,6 +45,7 @@ The following properties are written to JCR for this component and are expected 
 10. `./minimumMessage`, `./maximumMessage`, `./stepMessage` - constraint violation messages
 11. `./fieldType` - always `range`
 12. `./type` - always `number`
+13. `./showInput` - if set to `true`, a number input is rendered next to the slider instead of the read-only value
 
 ### BEM Description
 ```
@@ -56,6 +58,7 @@ BLOCK cmp-adaptiveform-slider
     ELEMENT cmp-adaptiveform-slider__widget
     ELEMENT cmp-adaptiveform-slider__tooltip
     ELEMENT cmp-adaptiveform-slider__value
+    ELEMENT cmp-adaptiveform-slider__input
     ELEMENT cmp-adaptiveform-slider__shortdescription
     ELEMENT cmp-adaptiveform-slider__longdescription
     ELEMENT cmp-adaptiveform-slider__errormessage
@@ -65,6 +68,7 @@ BLOCK cmp-adaptiveform-slider
 
 * `cmp-adaptiveform-slider__track` wraps the range input and the tooltip, and is the positioning context for the tooltip.
 * `cmp-adaptiveform-slider__tooltip` is a bubble above the thumb that shows the current value. It appears on hover, focus and drag, and is hidden when the slider is disabled. Its horizontal position comes from the `--cmp-slider-pct` CSS variable (0 to 1), set by the view script.
+* `cmp-adaptiveform-slider__input` is the optional number input. It replaces `__value` when `./showInput` is set. Dragging the slider updates it live; typing a number moves the slider, and the value is normalized to the range and step and written to the model on blur or Enter.
 * `cmp-adaptiveform-slider--filled` and `cmp-adaptiveform-slider--empty` are added at runtime by the shared form field view, depending on whether the field has a value.
 
 ### JavaScript Data Attribute Bindings
