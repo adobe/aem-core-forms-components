@@ -104,6 +104,15 @@
             }
         }
 
+        // a default value validates the model before the view subscribes, so no validity change ever fires
+        #syncValidity() {
+            const state = this._model.getState();
+            if (state.validity && state.validity.valid !== undefined
+                && this.element.getAttribute(FormView.Constants.DATA_ATTRIBUTE_VALID) === null) {
+                this.updateValidity(state.validity, state);
+            }
+        }
+
         updateValue(value) {
             const widget = this.getWidget();
             if (widget && value !== null && value !== undefined && value !== '') {
@@ -180,6 +189,7 @@
                     return;
                 }
                 this.setModelValue(e.target.value);
+                this.#syncValidity();
             });
             const numberInput = this.getNumberInput();
             if (numberInput) {
@@ -201,6 +211,7 @@
                     widget.value = numberInput.value;
                     this.#renderValue(widget.value);
                     this.setModelValue(widget.value);
+                    this.#syncValidity();
                 });
                 numberInput.addEventListener('focus', () => {
                     if (this.element) {
