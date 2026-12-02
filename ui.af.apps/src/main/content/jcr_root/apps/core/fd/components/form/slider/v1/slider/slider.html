@@ -55,6 +55,8 @@
                     aria-describedby="${'{0}__errormessage {0}__shortdescription {0}__longdescription' @ format=slider.id}"
                     dir="auto"/>
             <span class="cmp-adaptiveform-slider__tooltip" aria-hidden="true"></span>
+            <span class="cmp-adaptiveform-slider__min" aria-hidden="true">${slider.minimumNumber}</span>
+            <span class="cmp-adaptiveform-slider__max" aria-hidden="true">${slider.maximumNumber}</span>
         </div>
         <input data-sly-test="${properties.showInput}"
                class="cmp-adaptiveform-slider__input"

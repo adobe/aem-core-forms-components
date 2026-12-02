@@ -57,6 +57,8 @@ BLOCK cmp-adaptiveform-slider
     ELEMENT cmp-adaptiveform-slider__track
     ELEMENT cmp-adaptiveform-slider__widget
     ELEMENT cmp-adaptiveform-slider__tooltip
+    ELEMENT cmp-adaptiveform-slider__min
+    ELEMENT cmp-adaptiveform-slider__max
     ELEMENT cmp-adaptiveform-slider__value
     ELEMENT cmp-adaptiveform-slider__input
     ELEMENT cmp-adaptiveform-slider__shortdescription
@@ -68,6 +70,7 @@ BLOCK cmp-adaptiveform-slider
 
 * `cmp-adaptiveform-slider__track` wraps the range input and the tooltip, and is the positioning context for the tooltip.
 * `cmp-adaptiveform-slider__tooltip` is a bubble above the thumb that shows the current value. It appears on hover, focus and drag, and is hidden when the slider is disabled. Its horizontal position comes from the `--cmp-slider-pct` CSS variable (0 to 1), set by the view script.
+* `cmp-adaptiveform-slider__min` and `cmp-adaptiveform-slider__max` show the range bounds under the left and right ends of the track. They are `aria-hidden` because the range input already exposes `aria-valuemin` and `aria-valuemax`.
 * `cmp-adaptiveform-slider__input` is the optional number input. It replaces `__value` when `./showInput` is set. Dragging the slider updates it live; typing a number moves the slider, and the value is normalized to the range and step and written to the model on blur or Enter.
 * `cmp-adaptiveform-slider--filled` and `cmp-adaptiveform-slider--empty` are added at runtime by the shared form field view, depending on whether the field has a value.
 
