@@ -51,8 +51,8 @@
         setFocus(id) {
             super.setFocus(id);
             this.setActive();
-            if (id) {
-                this.navigateAndFocusTab(id + '__tab');
+            if (id && this.getActiveTabId(this._elements.tab) !== id + '__tab') {
+                this.navigate(id + '__tab');
             }
         }
 
