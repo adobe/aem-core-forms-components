@@ -20,8 +20,7 @@ Adaptive Form Slider field component written in HTL. Lets users pick a numeric v
 ## Features
 
 * Native HTML5 `<input type="range">`, operable by mouse, touch and keyboard
-* Displays the current value and updates it live while dragging
-* Optional number input next to the slider (`./showInput`), kept in sync with the slider in both directions
+* Number input next to the slider that shows the current value and lets users type one; it is kept in sync with the slider in both directions
 * Configurable minimum, maximum, step and default value
 * Exports `fieldType: "range"` and `type: "number"`, so the value works in rules and calculations
 * Custom constraint messages (minimum, maximum, step)
@@ -45,7 +44,6 @@ The following properties are written to JCR for this component and are expected 
 10. `./minimumMessage`, `./maximumMessage`, `./stepMessage` - constraint violation messages
 11. `./fieldType` - always `range`
 12. `./type` - always `number`
-13. `./showInput` - if set to `true`, a number input is rendered next to the slider instead of the read-only value
 
 ### BEM Description
 ```
@@ -59,7 +57,6 @@ BLOCK cmp-adaptiveform-slider
     ELEMENT cmp-adaptiveform-slider__tooltip
     ELEMENT cmp-adaptiveform-slider__min
     ELEMENT cmp-adaptiveform-slider__max
-    ELEMENT cmp-adaptiveform-slider__value
     ELEMENT cmp-adaptiveform-slider__input
     ELEMENT cmp-adaptiveform-slider__shortdescription
     ELEMENT cmp-adaptiveform-slider__longdescription
@@ -73,7 +70,7 @@ BLOCK cmp-adaptiveform-slider
 * `cmp-adaptiveform-slider__track--enhanced` enables the drawn track: fill and tick dots come from the `--cmp-slider-pct` and `--cmp-slider-ticks` CSS variables. They are rendered on the server from the minimum, maximum, step and default properties, so the authoring editor shows the same track; the view script then keeps `--cmp-slider-pct` up to date at runtime.
 * `cmp-adaptiveform-slider__track--ticks` is added when the range has between 1 and 20 steps (rendered on the server, and kept in sync by the view script). It draws one tick per step through the `--cmp-slider-ticks` CSS variable; for more steps no ticks are shown, which keeps small screens readable.
 * `cmp-adaptiveform-slider__min` and `cmp-adaptiveform-slider__max` show the range bounds under the left and right ends of the track. They are `aria-hidden` because the range input already exposes `aria-valuemin` and `aria-valuemax`.
-* `cmp-adaptiveform-slider__input` is the optional number input. It replaces `__value` when `./showInput` is set. Dragging the slider updates it live; typing a number moves the slider, and the value is normalized to the range and step and written to the model on blur or Enter.
+* `cmp-adaptiveform-slider__input` is the number input, always rendered next to the track. Dragging the slider updates it live; typing a number moves the slider, and the value is normalized to the range and step and written to the model on blur or Enter.
 * `cmp-adaptiveform-slider--filled` and `cmp-adaptiveform-slider--empty` are added at runtime by the shared form field view, depending on whether the field has a value.
 
 ### JavaScript Data Attribute Bindings

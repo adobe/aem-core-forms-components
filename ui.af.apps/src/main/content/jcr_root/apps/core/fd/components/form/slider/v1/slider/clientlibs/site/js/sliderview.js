@@ -30,7 +30,6 @@
             errorDiv: `.${Slider.bemBlock}__errormessage`,
             qm: `.${Slider.bemBlock}__questionmark`,
             tooltipDiv: `.${Slider.bemBlock}__shortdescription`,
-            valueOutput: `.${Slider.bemBlock}__value`,
             valueTooltip: `.${Slider.bemBlock}__tooltip`,
             numberInput: `.${Slider.bemBlock}__input`
         };
@@ -71,19 +70,11 @@
             return this.element.querySelector(Slider.selectors.numberInput);
         }
 
-        getValueOutput() {
-            return this.element.querySelector(Slider.selectors.valueOutput);
-        }
-
         #renderValue(value, skipNumberInput) {
-            const output = this.getValueOutput();
             const numberInput = this.getNumberInput();
             const tooltip = this.element.querySelector(Slider.selectors.valueTooltip);
             const widget = this.getWidget();
             const text = (value === null || value === undefined || value === '') ? '' : String(value);
-            if (output) {
-                output.textContent = text;
-            }
             if (numberInput && !skipNumberInput) {
                 numberInput.value = text;
             }

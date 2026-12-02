@@ -58,8 +58,7 @@
             <span class="cmp-adaptiveform-slider__min" aria-hidden="true">${slider.minimumNumber}</span>
             <span class="cmp-adaptiveform-slider__max" aria-hidden="true">${slider.maximumNumber}</span>
         </div>
-        <input data-sly-test="${properties.showInput}"
-               class="cmp-adaptiveform-slider__input"
+        <input class="cmp-adaptiveform-slider__input"
                id="${'{0}-{1}' @ format=[slider.id, 'input']}"
                type="number"
                inputmode="decimal"
@@ -72,10 +71,6 @@
                aria-readonly="${slider.readOnly ? 'true' : ''}"
                aria-required="${slider.required ? 'true' : ''}"
                aria-describedby="${'{0}__errormessage {0}__shortdescription {0}__longdescription' @ format=slider.id}"/>
-        <output data-sly-test="${!properties.showInput}"
-                class="cmp-adaptiveform-slider__value"
-                for="${widgetId}"
-                aria-hidden="true"></output>
     </div>
     <div data-sly-call="${shortDescription.shortDescription @componentId=slider.id, shortDescriptionVisible=slider.tooltipVisible, shortDescription=slider.tooltip, bemBlock='cmp-adaptiveform-slider'}" data-sly-unwrap>
     </div>

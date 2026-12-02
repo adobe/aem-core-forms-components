@@ -66,12 +66,12 @@
                                         cssSelector=".cmp-adaptiveform-slider__widget:disabled"/>
                             </states>
                         </sliderWidget>
-                        <sliderValue
+                        <sliderInput
                                 jcr:primaryType="nt:unstructured"
-                                jcr:title="Current Value"
-                                id="af2_slidervalue"
-                                cssSelector=".cmp-adaptiveform-slider__value"
-                                longTitle="Slider Current Value"
+                                jcr:title="Number Input"
+                                id="af2_sliderinput"
+                                cssSelector=".cmp-adaptiveform-slider__input"
+                                longTitle="Slider Number Input"
                                 propertySheet="/mnt/overlay/fd/af/components/stylePropertySheet/common"/>
                         <sliderDescriptionShort
                                 jcr:primaryType="nt:unstructured"

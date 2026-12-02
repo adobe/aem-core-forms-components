@@ -82,14 +82,6 @@
                                                     fieldDescription="Initial value. Must be within the range and on a step."
                                                     step="any"
                                                     name="./default"/>
-                                            <showInput
-                                                    jcr:primaryType="nt:unstructured"
-                                                    sling:resourceType="granite/ui/components/coral/foundation/form/checkbox"
-                                                    name="./showInput"
-                                                    text="Show number input next to the slider"
-                                                    fieldDescription="Lets users type a value. The slider and the input stay in sync."
-                                                    uncheckedValue="false"
-                                                    value="true"/>
                                             <fieldType
                                                     jcr:primaryType="nt:unstructured"
                                                     sling:resourceType="granite/ui/components/coral/foundation/form/select"

@@ -22,7 +22,7 @@ describe("Form with Slider", () => {
     const selectors = {
         slider: `[data-cmp-is="${IS}"]`,
         widget: `.${bemBlock}__widget`,
-        value: `.${bemBlock}__value`
+        input: `.${bemBlock}__input`
     }
 
     let formContainer = null
@@ -37,7 +37,7 @@ describe("Form with Slider", () => {
         .filter(([id, field]) => field.getModel().fieldType === 'range');
 
     const setSliderValue = (id, value) => {
-        cy.get(`#${id}`).find('input').then($input => {
+        cy.get(`#${id}`).find(selectors.widget).then($input => {
             const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
             setter.call($input[0], value);
             $input[0].dispatchEvent(new Event('input', {bubbles: true}));
@@ -58,24 +58,24 @@ describe("Form with Slider", () => {
 
     it("should render a native range input with min, max, step and default", () => {
         const [id] = getSliderEntries()[0];
-        cy.get(`#${id}`).find('input')
+        cy.get(`#${id}`).find(selectors.widget)
             .should('have.attr', 'type', 'range')
             .and('have.attr', 'min', '0')
             .and('have.attr', 'max', '100')
             .and('have.attr', 'step', '5')
             .and('have.value', '20');
-        cy.get(`#${id}`).find(selectors.value).should('have.text', '20');
+        cy.get(`#${id}`).find(selectors.input).should('have.value', '20');
     });
 
     it("should update the displayed value live while the slider moves", () => {
         const [id] = getSliderEntries()[0];
-        cy.get(`#${id}`).find('input').then($input => {
+        cy.get(`#${id}`).find(selectors.widget).then($input => {
             const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
             setter.call($input[0], '45');
             $input[0].dispatchEvent(new Event('input', {bubbles: true}));
         });
-        cy.get(`#${id}`).find(selectors.value).should('have.text', '45');
-        cy.get(`#${id}`).find('input').should('have.attr', 'aria-valuetext', '45');
+        cy.get(`#${id}`).find(selectors.input).should('have.value', '45');
+        cy.get(`#${id}`).find(selectors.widget).should('have.attr', 'aria-valuetext', '45');
     });
 
     it("should reflect html changes in the model", () => {
@@ -89,13 +89,13 @@ describe("Form with Slider", () => {
     it("should reflect model changes in the html", () => {
         const [id, field] = getSliderEntries()[0];
         field.getModel().value = 35;
-        cy.get(`#${id}`).find('input').should('have.value', '35');
-        cy.get(`#${id}`).find(selectors.value).should('have.text', '35');
+        cy.get(`#${id}`).find(selectors.widget).should('have.value', '35');
+        cy.get(`#${id}`).find(selectors.input).should('have.value', '35');
     });
 
     it("should be keyboard focusable and honour the step", () => {
         const [id, field] = getSliderEntries()[0];
-        cy.get(`#${id}`).find('input').focus().should('have.focus')
+        cy.get(`#${id}`).find(selectors.widget).focus().should('have.focus')
             .and('not.have.attr', 'tabindex', '-1')
             .and('have.attr', 'step', '5');
         setSliderValue(id, '25');
@@ -107,25 +107,25 @@ describe("Form with Slider", () => {
     it("should clamp values to the min and max", () => {
         const [id, field] = getSliderEntries()[1];
         setSliderValue(id, '500');
-        cy.get(`#${id}`).find('input').should('have.value', '50');
+        cy.get(`#${id}`).find(selectors.widget).should('have.value', '50');
         setSliderValue(id, '-20');
-        cy.get(`#${id}`).find('input').should('have.value', '10');
+        cy.get(`#${id}`).find(selectors.widget).should('have.value', '10');
     });
 
     it("should snap values to the step", () => {
         const [id] = getSliderEntries()[1];
         setSliderValue(id, '23');
-        cy.get(`#${id}`).find('input').should('have.value', '20');
+        cy.get(`#${id}`).find(selectors.widget).should('have.value', '20');
     });
 
     it("should not change the model of a read-only slider", () => {
         const [id, field] = getSliderEntries()[2];
-        cy.get(`#${id}`).find('input').should('have.attr', 'aria-readonly', 'true');
+        cy.get(`#${id}`).find(selectors.widget).should('have.attr', 'aria-readonly', 'true');
         setSliderValue(id, '8');
         cy.wrap(null).should(() => {
             expect(Number(field.getModel().value)).to.equal(3);
         });
-        cy.get(`#${id}`).find('input').should('have.value', '3');
+        cy.get(`#${id}`).find(selectors.widget).should('have.value', '3');
     });
 
     it("should disable the widget of a disabled slider", () => {
@@ -133,7 +133,7 @@ describe("Form with Slider", () => {
         cy.wrap(null).should(() => {
             expect(field.getModel().enabled, "model is disabled").to.equal(false);
         });
-        cy.get(`#${id}`).find('input').should('have.attr', 'disabled');
+        cy.get(`#${id}`).find(selectors.widget).should('have.attr', 'disabled');
     });
 
     it("should be usable in a calculation", () => {
@@ -153,7 +153,7 @@ describe("Form with Slider", () => {
         field.getModel().required = true;
         field.getModel().value = null;
         field.getModel().validate();
-        cy.get(`#${id}`).find('input').should('have.attr', 'aria-invalid', 'true');
+        cy.get(`#${id}`).find(selectors.widget).should('have.attr', 'aria-invalid', 'true');
     });
 
     it("should toggle description and tooltip", () => {
