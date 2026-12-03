@@ -1,0 +1,269 @@
+/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ ~ Copyright 2026 Adobe
+ ~
+ ~ Licensed under the Apache License, Version 2.0 (the "License");
+ ~ you may not use this file except in compliance with the License.
+ ~ You may obtain a copy of the License at
+ ~
+ ~     http://www.apache.org/licenses/LICENSE-2.0
+ ~
+ ~ Unless required by applicable law or agreed to in writing, software
+ ~ distributed under the License is distributed on an "AS IS" BASIS,
+ ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ ~ See the License for the specific language governing permissions and
+ ~ limitations under the License.
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
+(function() {
+
+    "use strict";
+    class Slider extends FormView.FormFieldBase {
+
+        static NS = FormView.Constants.NS;
+        static IS = "adaptiveFormSlider";
+        static bemBlock = 'cmp-adaptiveform-slider';
+        static MAX_TICKS = 20;
+        static selectors  = {
+            self: "[data-" + this.NS + '-is="' + this.IS + '"]',
+            widget: `.${Slider.bemBlock}__widget`,
+            label: `.${Slider.bemBlock}__label`,
+            description: `.${Slider.bemBlock}__longdescription`,
+            errorDiv: `.${Slider.bemBlock}__errormessage`,
+            qm: `.${Slider.bemBlock}__questionmark`,
+            tooltipDiv: `.${Slider.bemBlock}__shortdescription`,
+            valueTooltip: `.${Slider.bemBlock}__tooltip`,
+            numberInput: `.${Slider.bemBlock}__input`
+        };
+
+        constructor(params) {
+            super(params);
+        }
+
+        getClass() {
+            return Slider.IS;
+        }
+
+        getWidget() {
+            return this.element.querySelector(Slider.selectors.widget);
+        }
+
+        getDescription() {
+            return this.element.querySelector(Slider.selectors.description);
+        }
+
+        getLabel() {
+            return this.element.querySelector(Slider.selectors.label);
+        }
+
+        getErrorDiv() {
+            return this.element.querySelector(Slider.selectors.errorDiv);
+        }
+
+        getTooltipDiv() {
+            return this.element.querySelector(Slider.selectors.tooltipDiv);
+        }
+
+        getQuestionMarkDiv() {
+            return this.element.querySelector(Slider.selectors.qm);
+        }
+
+        getNumberInput() {
+            return this.element.querySelector(Slider.selectors.numberInput);
+        }
+
+        #renderValue(value, skipNumberInput) {
+            const numberInput = this.getNumberInput();
+            const tooltip = this.element.querySelector(Slider.selectors.valueTooltip);
+            const widget = this.getWidget();
+            const text = (value === null || value === undefined || value === '') ? '' : String(value);
+            if (numberInput && !skipNumberInput) {
+                numberInput.value = text;
+            }
+            if (tooltip) {
+                tooltip.textContent = text;
+            }
+            if (widget && widget.parentElement) {
+                const min = parseFloat(widget.min) || 0;
+                const max = widget.max === '' ? 100 : parseFloat(widget.max);
+                const pct = max > min ? (parseFloat(text) - min) / (max - min) : 0;
+                widget.parentElement.style.setProperty('--cmp-slider-pct', String(Math.min(1, Math.max(0, pct || 0))));
+            }
+            if (widget) {
+                if (text === '') {
+                    widget.removeAttribute('aria-valuetext');
+                } else {
+                    widget.setAttribute('aria-valuetext', text);
+                }
+            }
+        }
+
+        #renderTicks() {
+            const widget = this.getWidget();
+            const track = widget && widget.parentElement;
+            if (!track) {
+                return;
+            }
+            const min = parseFloat(widget.min) || 0;
+            const max = widget.max === '' ? 100 : parseFloat(widget.max);
+            const step = parseFloat(widget.step);
+            const count = Math.round((max - min) / step);
+            // too many ticks would merge into a solid bar
+            if (step > 0 && count >= 1 && count <= Slider.MAX_TICKS) {
+                track.style.setProperty('--cmp-slider-ticks', String(count));
+                track.classList.add(`${Slider.bemBlock}__track--ticks`);
+            } else {
+                track.style.removeProperty('--cmp-slider-ticks');
+                track.classList.remove(`${Slider.bemBlock}__track--ticks`);
+            }
+        }
+
+        // a default value validates the model before the view subscribes, so no validity change ever fires
+        #syncValidity() {
+            const state = this._model.getState();
+            if (state.validity && state.validity.valid !== undefined
+                && this.element.getAttribute(FormView.Constants.DATA_ATTRIBUTE_VALID) === null) {
+                this.updateValidity(state.validity, state);
+            }
+        }
+
+        updateValue(value) {
+            const widget = this.getWidget();
+            if (widget && value !== null && value !== undefined && value !== '') {
+                widget.value = value;
+            }
+            this.#renderValue(widget ? widget.value : value);
+            super.updateEmptyStatus();
+        }
+
+        updateEnabled(enabled, state) {
+            super.updateEnabled(enabled, state);
+            const numberInput = this.getNumberInput();
+            if (numberInput) {
+                numberInput.disabled = enabled === false;
+            }
+        }
+
+        updateReadOnly(readonly) {
+            const widget = this.getWidget();
+            const numberInput = this.getNumberInput();
+            if (numberInput) {
+                if (readonly === true) {
+                    numberInput.setAttribute('aria-readonly', 'true');
+                    numberInput.setAttribute('readonly', 'readonly');
+                } else {
+                    numberInput.removeAttribute('aria-readonly');
+                    numberInput.removeAttribute('readonly');
+                }
+            }
+            if (widget) {
+                if (readonly === true) {
+                    widget.setAttribute('aria-readonly', 'true');
+                    widget.setAttribute('data-cmp-readonly', 'true');
+                } else {
+                    widget.removeAttribute('aria-readonly');
+                    widget.removeAttribute('data-cmp-readonly');
+                }
+            }
+            super.updateReadOnly(readonly);
+        }
+
+        updateValidity(validity, state) {
+            [this.getWidget(), this.getNumberInput()].forEach((el) => {
+                if (el) {
+                    if (validity && validity.valid === false) {
+                        el.setAttribute('aria-invalid', 'true');
+                    } else {
+                        el.removeAttribute('aria-invalid');
+                    }
+                }
+            });
+            super.updateValidity(validity, state);
+        }
+
+        setModel(model) {
+            super.setModel(model);
+            const widget = this.getWidget();
+            if (!widget) {
+                return;
+            }
+            widget.addEventListener('input', (e) => {
+                if (this.isReadOnly()) {
+                    // browsers do not block range changes on aria-readonly, so restore the model value
+                    this.#renderValue(this._model.value);
+                    if (this._model.value !== null && this._model.value !== undefined) {
+                        widget.value = this._model.value;
+                    }
+                    return;
+                }
+                this.#renderValue(e.target.value);
+            });
+            widget.addEventListener('change', (e) => {
+                if (this.isReadOnly()) {
+                    return;
+                }
+                this.setModelValue(e.target.value);
+                this.#syncValidity();
+            });
+            const numberInput = this.getNumberInput();
+            if (numberInput) {
+                const isNumeric = (v) => v !== '' && !isNaN(Number(v));
+                // while typing: move the slider only for complete numbers; the browser clamps and snaps widget.value
+                numberInput.addEventListener('input', () => {
+                    if (this.isReadOnly() || !isNumeric(numberInput.value)) {
+                        return;
+                    }
+                    widget.value = numberInput.value;
+                    this.#renderValue(widget.value, true);
+                });
+                // on commit (blur / Enter): normalize the typed value and write it to the model
+                numberInput.addEventListener('change', () => {
+                    if (this.isReadOnly() || !isNumeric(numberInput.value)) {
+                        numberInput.value = widget.value;
+                        return;
+                    }
+                    widget.value = numberInput.value;
+                    this.#renderValue(widget.value);
+                    this.setModelValue(widget.value);
+                    this.#syncValidity();
+                });
+                numberInput.addEventListener('focus', () => {
+                    if (this.element) {
+                        this.setActive();
+                        this.triggerEnter();
+                    }
+                });
+                numberInput.addEventListener('blur', () => {
+                    if (this.element) {
+                        this.setInactive();
+                        this.triggerExit();
+                    }
+                });
+            }
+            widget.addEventListener('focus', () => {
+                if (this.element) {
+                    this.setActive();
+                    this.triggerEnter();
+                }
+            });
+            widget.addEventListener('blur', () => {
+                if (this.element) {
+                    this.setInactive();
+                    this.triggerExit();
+                }
+            });
+            if (widget.value !== '' && (this._model.value === null || this._model.value === undefined)) {
+                this.setModelValue(widget.value);
+            }
+            widget.parentElement.classList.add(`${Slider.bemBlock}__track--enhanced`);
+            this.#renderTicks();
+            this.#renderValue(widget.value);
+        }
+
+        isReadOnly() {
+            return this.element && this.element.getAttribute('data-cmp-readonly') === 'true';
+        }
+    }
+
+    FormView.Utils.setupField(({element, formContainer}) => {
+        return new Slider({element, formContainer})
+    }, Slider.selectors.self);
+})();
