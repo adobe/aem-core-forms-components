@@ -192,3 +192,20 @@ test('does not report success when the API accepts a pipeline but starts no work
         : request(url, options);
     await assert.rejects(triggerCircleCi(event, deps), /No CircleCI workflows/);
 });
+
+test('retries workflow visibility delays without submitting a duplicate pipeline', async () => {
+    const event = context();
+    const deps = dependencies(event);
+    const request = deps.fetch;
+    let workflowRequests = 0;
+    deps.fetch = async (url, options) => {
+        if (url.endsWith('/workflow') && workflowRequests++ === 0) {
+            return { ok: false, status: 404, statusText: 'Not Found' };
+        }
+        return request(url, options);
+    };
+    const result = await triggerCircleCi(event, deps);
+    assert.match(result.pipelineUrl, /\/123$/);
+    assert.equal(workflowRequests, 2);
+    assert.equal(deps.requests.filter(({ options }) => options.method === 'POST').length, 1);
+});
