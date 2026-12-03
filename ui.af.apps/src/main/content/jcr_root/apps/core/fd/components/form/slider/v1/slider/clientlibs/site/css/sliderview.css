@@ -24,6 +24,16 @@
 
 .cmp-adaptiveform-slider__widget-container {}
 
+.cmp-adaptiveform-slider__track {}
+
+.cmp-adaptiveform-slider__track--enhanced {}
+
+.cmp-adaptiveform-slider__track--ticks {}
+
+.cmp-adaptiveform-slider__min {}
+
+.cmp-adaptiveform-slider__max {}
+
 .cmp-adaptiveform-slider__widget {}
 
 .cmp-adaptiveform-slider__widget:focus {}
@@ -32,7 +42,19 @@
 
 .cmp-adaptiveform-slider__widget:disabled {}
 
-.cmp-adaptiveform-slider__value {}
+.cmp-adaptiveform-slider__tooltip {}
+
+.cmp-adaptiveform-slider--value-always {}
+
+.cmp-adaptiveform-slider__input {}
+
+.cmp-adaptiveform-slider__input:focus {}
+
+.cmp-adaptiveform-slider__input[aria-invalid="true"] {}
+
+.cmp-adaptiveform-slider__input:disabled {}
+
+.cmp-adaptiveform-slider__input[readonly] {}
 
 .cmp-adaptiveform-slider__longdescription {}
 
