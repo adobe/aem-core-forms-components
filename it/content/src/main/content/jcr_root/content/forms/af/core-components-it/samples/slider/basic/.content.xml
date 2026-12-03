@@ -30,6 +30,7 @@
                     minimum="0"
                     maximum="100"
                     step="5"
+                    showInput="true"
                     default="20"/>
             <slider2
                     jcr:primaryType="nt:unstructured"

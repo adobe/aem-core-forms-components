@@ -47,6 +47,14 @@
                                             <placeholder
                                                     jcr:primaryType="nt:unstructured"
                                                     sling:hideResource="{Boolean}true"/>
+                                            <showInput
+                                                    jcr:primaryType="nt:unstructured"
+                                                    sling:resourceType="granite/ui/components/coral/foundation/form/checkbox"
+                                                    name="./showInput"
+                                                    text="Allow users to enter a slider value"
+                                                    fieldDescription="Add a number field alongside the slider so users can enter a value instead of moving the slider."
+                                                    uncheckedValue="false"
+                                                    value="true"/>
                                             <minimum
                                                     jcr:primaryType="nt:unstructured"
                                                     sling:resourceType="granite/ui/components/coral/foundation/form/numberfield"
@@ -82,15 +90,6 @@
                                                     fieldDescription="Initial value. Must be within the range and on a step."
                                                     step="any"
                                                     name="./default"/>
-                                            <showInput
-                                                    jcr:primaryType="nt:unstructured"
-                                                    sling:resourceType="granite/ui/components/coral/foundation/form/checkbox"
-                                                    name="./showInput"
-                                                    text="Show number input next to the slider"
-                                                    fieldDescription="Lets users type a value. When off, the value stays visible above the thumb."
-                                                    checked="{Boolean}true"
-                                                    uncheckedValue="false"
-                                                    value="true"/>
                                             <fieldType
                                                     jcr:primaryType="nt:unstructured"
                                                     sling:resourceType="granite/ui/components/coral/foundation/form/select"
