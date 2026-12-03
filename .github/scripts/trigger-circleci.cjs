@@ -32,7 +32,9 @@ function selectTrigger(context) {
         }
     } else if (ref.startsWith('refs/tags/')) {
         const tag = ref.slice('refs/tags/'.length);
-        if (eventName === 'workflow_dispatch' || /^core-forms-components-reactor-\d+\.\d+\.\d+$/.test(tag)) {
+        const releaseTag = /^core-forms-components-reactor-\d+\.\d+\.\d+(?:-[A-Za-z0-9]+(?:[._-][A-Za-z0-9]+)*)?$/.test(tag)
+            && !/-SNAPSHOT$/i.test(tag);
+        if (eventName === 'workflow_dispatch' || releaseTag) {
             return { parameters: { tag }, revision: sha };
         }
     }

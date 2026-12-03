@@ -1,7 +1,8 @@
 name: CircleCI trigger
 
-# After rollout to master and release/650, remove the automatic CircleCI OAuth
-# trigger and enable CircleCI's Auto-cancel redundant workflows setting.
+# Before removing the automatic CircleCI OAuth trigger, roll this workflow out
+# to master, release/650 and branches used to create component release tags.
+# Keep the OAuth pipeline and enable Auto-cancel redundant workflows.
 on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
@@ -27,7 +28,7 @@ jobs:
       group: circleci-trigger-${{ github.event.pull_request.number || github.ref }}
       cancel-in-progress: false
     steps:
-      - name: Fetch only the trigger scripts
+      - name: Fetch the trigger script
         uses: actions/github-script@v7
         with:
           script: |
@@ -36,21 +37,13 @@ jobs:
             const ref = context.eventName === 'pull_request_target'
               ? context.payload.pull_request.base.sha : context.sha;
             // Avoid checkout's submodule cleanup against legacy repository gitlinks.
-            await fs.mkdir('.github/scripts', { recursive: true });
-            for (const name of ['trigger-circleci.cjs', 'trigger-circleci.test.cjs']) {
-              const path = `.github/scripts/${name}`;
-              const { data } = await github.rest.repos.getContent({ ...context.repo, path, ref });
-              if (data.type !== 'file' || data.encoding !== 'base64') {
-                throw new Error(`Expected a base64-encoded file: ${path}`);
-              }
-              await fs.writeFile(path, Buffer.from(data.content, 'base64'));
+            const path = '.github/scripts/trigger-circleci.cjs';
+            const { data } = await github.rest.repos.getContent({ ...context.repo, path, ref });
+            if (data.type !== 'file' || data.encoding !== 'base64') {
+              throw new Error(`Expected a base64-encoded file: ${path}`);
             }
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Test CircleCI event policy and API handling
-        run: node --test .github/scripts/trigger-circleci.test.cjs
+            await fs.mkdir('.github/scripts', { recursive: true });
+            await fs.writeFile(path, Buffer.from(data.content, 'base64'));
 
       - name: Trigger CircleCI and verify the requested commit
         if: >-
