@@ -69,7 +69,9 @@ async function triggerCircleCi(context, dependencies) {
             signal: AbortSignal.timeout(30000)
         });
         if (!response.ok) {
-            throw new Error(`CircleCI ${method} failed: ${response.status} ${response.statusText}`);
+            const error = new Error(`CircleCI ${method} failed: ${response.status} ${response.statusText} (${path})`);
+            error.status = response.status;
+            throw error;
         }
         return response.json();
     }
@@ -80,22 +82,29 @@ async function triggerCircleCi(context, dependencies) {
     }
     const pipelineUrl = `https://app.circleci.com/pipelines/github/${context.repo.owner}/${context.repo.repo}/${pipeline.number}`;
     for (let attempt = 0; attempt < 12; attempt++) {
-        const details = await api(`pipeline/${pipeline.id}`);
-        if (details.state === 'errored' || details.errors?.length) {
-            throw new Error(`CircleCI pipeline configuration failed: ${pipelineUrl}`);
-        }
-        if (details.vcs?.revision) {
-            if (details.vcs.revision !== trigger.revision) {
-                throw new Error(`CircleCI selected a different revision; expected ${trigger.revision}: ${pipelineUrl}`);
+        try {
+            const details = await api(`pipeline/${pipeline.id}`);
+            if (details.state === 'errored' || details.errors?.length) {
+                throw new Error(`CircleCI pipeline configuration failed: ${pipelineUrl}`);
             }
-            const workflows = await api(`pipeline/${pipeline.id}/workflow`);
-            if (workflows.items?.length) {
-                return {
-                    pipelineUrl,
-                    workflowUrls: workflows.items.map(workflow =>
-                        `https://app.circleci.com/pipelines/workflows/${workflow.id}`)
-                };
+            if (details.vcs?.revision) {
+                if (details.vcs.revision !== trigger.revision) {
+                    throw new Error(`CircleCI selected a different revision; expected ${trigger.revision}: ${pipelineUrl}`);
+                }
+                const workflows = await api(`pipeline/${pipeline.id}/workflow`);
+                if (workflows.items?.length) {
+                    return {
+                        pipelineUrl,
+                        workflowUrls: workflows.items.map(workflow =>
+                            `https://app.circleci.com/pipelines/workflows/${workflow.id}`)
+                    };
+                }
             }
+        } catch (error) {
+            if (error.status !== 404) {
+                throw error;
+            }
+            console.warn(`${error.message}; waiting for the new pipeline to become visible.`);
         }
         await wait(5000);
     }
