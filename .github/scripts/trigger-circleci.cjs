@@ -2,6 +2,13 @@ const { setTimeout: sleep } = require('node:timers/promises');
 
 function selectTrigger(context) {
     const { eventName, payload, ref, sha, repo } = context;
+    if (eventName === 'workflow_dispatch' && payload.inputs?.pr_number?.trim()) {
+        const pullNumber = payload.inputs.pr_number.trim();
+        if (!/^[1-9]\d*$/.test(pullNumber) || !Number.isSafeInteger(Number(pullNumber))) {
+            throw new Error('Enter a positive integer PR number, or leave it blank to build the selected ref.');
+        }
+        return { pullNumber: Number(pullNumber) };
+    }
     if (eventName === 'pull_request' || eventName === 'pull_request_target') {
         const pr = payload.pull_request;
         if (!['opened', 'reopened', 'synchronize', 'ready_for_review'].includes(payload.action)
@@ -42,7 +49,7 @@ function selectTrigger(context) {
 }
 
 async function triggerCircleCi(context, dependencies) {
-    const trigger = selectTrigger(context);
+    let trigger = selectTrigger(context);
     if (!trigger) {
         return { skipped: 'CircleCI skipped by event policy.' };
     }
@@ -55,7 +62,17 @@ async function triggerCircleCi(context, dependencies) {
             ...context.repo,
             pull_number: trigger.pullNumber
         });
-        if (pr.state !== 'open' || pr.draft || pr.head.sha !== trigger.revision) {
+        if (context.eventName === 'workflow_dispatch') {
+            if (pr.state !== 'open' || !pr.head.repo) {
+                throw new Error('Manual PR builds require an open PR with an available head repository.');
+            }
+            const fork = pr.head.repo.full_name !== `${context.repo.owner}/${context.repo.repo}`;
+            trigger = {
+                ...trigger,
+                parameters: { branch: fork ? `pull/${trigger.pullNumber}/head` : pr.head.ref },
+                revision: pr.head.sha
+            };
+        } else if (pr.state !== 'open' || pr.draft || pr.head.sha !== trigger.revision) {
             return { skipped: 'CircleCI skipped because the PR changed since this event.' };
         }
     }
