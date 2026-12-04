@@ -55,8 +55,8 @@ class ChartImplTest {
             "jcr:title", "Component title",
             "chartTitle", "Transaction Summary",
             "chartType", "line",
-            "xAxisRef", "/transactiondata/transactionTypeSummary[*]/transactionType",
-            "yAxisRef", "/transactiondata/transactionTypeSummary[*]/transactionCount",
+            "xAxisRef", "$.transactiondata.transactionTypeSummary[*].transactionType",
+            "yAxisRef", "$.transactiondata.transactionTypeSummary[*].transactionCount",
             "customChartMetadata", "preserved",
             "dorExclusion", true);
     }
@@ -80,8 +80,8 @@ class ChartImplTest {
             JsonNode json = new ObjectMapper().readTree(Utils.getJson(chart, view));
             assertEquals("line", json.path("chartType").asText());
             assertEquals("Transaction Summary", json.path("chartTitle").asText());
-            assertEquals("/transactiondata/transactionTypeSummary[*]/transactionType", json.path("xAxisRef").asText());
-            assertEquals("/transactiondata/transactionTypeSummary[*]/transactionCount", json.path("yAxisRef").asText());
+            assertEquals("$.transactiondata.transactionTypeSummary[*].transactionType", json.path("xAxisRef").asText());
+            assertEquals("$.transactiondata.transactionTypeSummary[*].transactionCount", json.path("yAxisRef").asText());
             assertFalse(json.has("xaxisRef"));
             assertFalse(json.has("yaxisRef"));
             JsonNode properties = json.path("properties");
