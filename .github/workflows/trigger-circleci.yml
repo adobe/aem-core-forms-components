@@ -12,6 +12,11 @@ on:
     branches: [master, release/650]
     tags: ['core-forms-components-reactor-*']
   workflow_dispatch:
+    inputs:
+      pr_number:
+        description: 'PR number to build, including forks/drafts; leave blank to build the selected ref'
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -25,7 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     concurrency:
-      group: circleci-trigger-${{ github.event.pull_request.number || github.ref }}
+      group: circleci-trigger-${{ github.event.pull_request.number || inputs.pr_number || github.ref }}
       cancel-in-progress: false
     steps:
       - name: Fetch the trigger script
@@ -33,7 +38,7 @@ jobs:
         with:
           script: |
             const fs = require('node:fs/promises');
-            // Fork events execute only trusted base code, never the fork's code.
+            // Load the trusted workflow/base ref, never the requested fork PR's code.
             const ref = context.eventName === 'pull_request_target'
               ? context.payload.pull_request.base.sha : context.sha;
             // Avoid checkout's submodule cleanup against legacy repository gitlinks.
