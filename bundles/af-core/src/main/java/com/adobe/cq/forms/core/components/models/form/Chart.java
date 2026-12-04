@@ -39,7 +39,7 @@ public interface Chart extends FormComponent {
     }
 
     /**
-     * Returns the slash-separated data reference for the X axis.
+     * Returns the dollar-prefixed data reference for the X axis, such as {@code $.rows[*].category}.
      *
      * @return the X-axis data reference, or {@code null} if unset
      */
@@ -51,7 +51,7 @@ public interface Chart extends FormComponent {
     }
 
     /**
-     * Returns the slash-separated data reference for the Y axis.
+     * Returns the dollar-prefixed data reference for the Y axis, such as {@code $.rows[*].count}.
      *
      * @return the Y-axis data reference, or {@code null} if unset
      */
