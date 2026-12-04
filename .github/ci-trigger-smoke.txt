@@ -1,2 +1,2 @@
 Temporary CI trigger smoke test. Do not merge this branch.
-Stage: draft pull request update; CircleCI must remain idle.
+Stage: ready pull request update; start the latest pipeline and cancel the older run.
