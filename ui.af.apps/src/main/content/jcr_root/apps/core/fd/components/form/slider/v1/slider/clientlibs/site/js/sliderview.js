@@ -267,12 +267,19 @@
                     this.triggerExit();
                 }
             });
-            if (widget.value !== '' && (this._model.value === null || this._model.value === undefined)) {
-                this.setModelValue(widget.value);
+            const modelValue = this._model.value;
+            if (modelValue === null || modelValue === undefined) {
+                if (widget.value !== '') {
+                    this.setModelValue(widget.value);
+                }
+            } else {
+                // applyState() skips falsy values, so a present 0 must be applied here without dispatching a change
+                widget.value = modelValue;
             }
             widget.parentElement.classList.add(`${Slider.bemBlock}__track--enhanced`);
             this.#renderTicks();
             this.#renderValue(widget.value);
+            this.updateEmptyStatus();
         }
 
         isReadOnly() {
