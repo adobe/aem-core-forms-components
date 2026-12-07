@@ -206,6 +206,65 @@
             this.#refreshRange();
         }
 
+        #getAccessibleName() {
+            const model = this._model;
+            if (model && model.screenReaderText) {
+                return window.DOMPurify ? window.DOMPurify.sanitize(model.screenReaderText, {ALLOWED_TAGS: []}) : model.screenReaderText;
+            }
+            const label = model && model.label && model.label.value;
+            return label ? new DOMParser().parseFromString(label, 'text/html').body.textContent : 'Value';
+        }
+
+        // the auxiliary number input is not known to FormFieldBase, so its id and accessibility attributes follow the range
+        #syncAuxiliaryInput() {
+            const widget = this.getWidget();
+            const numberInput = this.getNumberInput();
+            if (!widget || !numberInput || !this._model) {
+                return;
+            }
+            numberInput.setAttribute('id', `${this.getId()}-input`);
+            numberInput.setAttribute('aria-label', this.#getAccessibleName());
+            const describedBy = widget.getAttribute('aria-describedby');
+            if (describedBy) {
+                numberInput.setAttribute('aria-describedby', describedBy);
+            } else {
+                numberInput.removeAttribute('aria-describedby');
+            }
+            const required = widget.hasAttribute('required');
+            [widget, numberInput].forEach((el) => {
+                if (required) {
+                    el.setAttribute('aria-required', 'true');
+                } else {
+                    el.removeAttribute('aria-required');
+                }
+            });
+        }
+
+        syncMarkupWithModel() {
+            super.syncMarkupWithModel();
+            this.#syncAuxiliaryInput();
+        }
+
+        updateLabel(label) {
+            super.updateLabel(label);
+            this.#syncAuxiliaryInput();
+        }
+
+        updateRequired(required, state) {
+            super.updateRequired(required, state);
+            this.#syncAuxiliaryInput();
+        }
+
+        updateDescription(descriptionText) {
+            super.updateDescription(descriptionText);
+            this.#syncAuxiliaryInput();
+        }
+
+        updateValidationMessage(validationMessage, state) {
+            super.updateValidationMessage(validationMessage, state);
+            this.#syncAuxiliaryInput();
+        }
+
         updateReadOnly(readonly) {
             const widget = this.getWidget();
             const numberInput = this.getNumberInput();
