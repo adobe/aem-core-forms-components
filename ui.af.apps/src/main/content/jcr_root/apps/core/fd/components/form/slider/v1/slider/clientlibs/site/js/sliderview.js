@@ -31,6 +31,8 @@
             qm: `.${Slider.bemBlock}__questionmark`,
             tooltipDiv: `.${Slider.bemBlock}__shortdescription`,
             valueTooltip: `.${Slider.bemBlock}__tooltip`,
+            minLabel: `.${Slider.bemBlock}__min`,
+            maxLabel: `.${Slider.bemBlock}__max`,
             numberInput: `.${Slider.bemBlock}__input`
         };
 
@@ -157,6 +159,51 @@
             if (numberInput) {
                 numberInput.disabled = enabled === false;
             }
+        }
+
+        #syncConstraint(attribute, value) {
+            [this.getWidget(), this.getNumberInput()].forEach((el) => {
+                if (el) {
+                    if (Slider.isEmptyValue(value)) {
+                        el.removeAttribute(attribute);
+                    } else {
+                        el.setAttribute(attribute, value);
+                    }
+                }
+            });
+        }
+
+        // the bounds and the step are mirrored in the labels, the progress and the ticks, so all of them are refreshed
+        #refreshRange() {
+            const widget = this.getWidget();
+            if (!widget) {
+                return;
+            }
+            const minLabel = this.element.querySelector(Slider.selectors.minLabel);
+            const maxLabel = this.element.querySelector(Slider.selectors.maxLabel);
+            if (minLabel) {
+                minLabel.textContent = widget.getAttribute('min') || '';
+            }
+            if (maxLabel) {
+                maxLabel.textContent = widget.getAttribute('max') || '';
+            }
+            this.#renderTicks();
+            this.#renderValue(Slider.isEmptyValue(this._model.value) ? '' : widget.value);
+        }
+
+        updateMinimum(minimum) {
+            this.#syncConstraint('min', minimum);
+            this.#refreshRange();
+        }
+
+        updateMaximum(maximum) {
+            this.#syncConstraint('max', maximum);
+            this.#refreshRange();
+        }
+
+        updateStep(step) {
+            this.#syncConstraint('step', step);
+            this.#refreshRange();
         }
 
         updateReadOnly(readonly) {

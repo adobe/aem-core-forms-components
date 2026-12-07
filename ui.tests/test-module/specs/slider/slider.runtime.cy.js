@@ -106,6 +106,25 @@ describe("Form with Slider", () => {
         cy.get(`#${id}`).should('have.class', `${bemBlock}--filled`).and('not.have.class', `${bemBlock}--empty`);
     });
 
+    it("should follow min, max and step changes made on the model", () => {
+        const [id, field] = getSliderEntries()[0];
+        const model = field.getModel();
+        model.minimum = 10;
+        model.maximum = 50;
+        model.step = 10;
+        [selectors.widget, selectors.input].forEach(selector => {
+            cy.get(`#${id}`).find(selector)
+                .should('have.attr', 'min', '10')
+                .and('have.attr', 'max', '50')
+                .and('have.attr', 'step', '10');
+        });
+        cy.get(`#${id}`).find(`.${bemBlock}__min`).should('have.text', '10');
+        cy.get(`#${id}`).find(`.${bemBlock}__max`).should('have.text', '50');
+        cy.get(`#${id}`).find(`.${bemBlock}__track`)
+            .should('have.class', `${bemBlock}__track--ticks`)
+            .and('have.attr', 'style').and('contain', '--cmp-slider-ticks: 4');
+    });
+
     it("should be keyboard focusable and honour the step", () => {
         const [id, field] = getSliderEntries()[0];
         cy.get(`#${id}`).find(selectors.widget).focus().should('have.focus')
