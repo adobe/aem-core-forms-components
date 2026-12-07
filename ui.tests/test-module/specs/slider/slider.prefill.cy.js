@@ -23,7 +23,7 @@ describe("Form with Slider - prefill", () => {
     }
 
     const previewWithPrefill = (data) => {
-        cy.intercept('GET', '**/af/data/**', {statusCode: 200, body: data}).as('afPrefill');
+        cy.intercept('GET', '**/af/data/**', {statusCode: 200, body: {data}}).as('afPrefill');
         return cy.previewForm(pagePath, {params: ['dataRef=service://sliderprefillstub']});
     };
 

@@ -34,10 +34,9 @@ describe("Form with a repeatable Slider", () => {
     it("should give the number input of a repeated instance its own id and references", () => {
         cy.get(selectors.slider).should('have.length', 1);
         cy.wrap(null).then(() => {
-            const panel = formContainer._model.items[0];
-            const addInstance = new CustomEvent('addInstance');
-            addInstance.payload = panel.index + 1;
-            panel.parent.dispatch(addInstance);
+            const panelView = Object.values(formContainer._fields)
+                .find(field => field.getModel().fieldType === 'panel' && field.getInstanceManager);
+            panelView.getInstanceManager().addInstance();
         });
         cy.get(selectors.slider).should('have.length', 2);
         cy.get(selectors.slider).then($sliders => {
@@ -48,8 +47,8 @@ describe("Form with a repeatable Slider", () => {
             const widget = second.find(selectors.widget);
             expect(input.attr('id'), "input id").to.equal(`${secondId}-input`);
             expect(widget.attr('id'), "widget id").to.equal(`${secondId}-widget`);
-            expect(input.attr('aria-describedby'), "references of the input")
-                .to.equal(widget.attr('aria-describedby'));
+            expect(input.attr('aria-describedby') || '', "references of the input")
+                .to.equal(widget.attr('aria-describedby') || '');
             expect(input.attr('aria-describedby') || '', "no reference to the first instance")
                 .to.not.contain(firstId);
         });

@@ -94,20 +94,20 @@ describe("Form with Slider", () => {
     });
 
     it("should clear the displayed value when the model value is cleared", () => {
-        const [id, field] = getSliderEntries()[0];
+        const [id, field] = getSliderEntries().find(([, f]) => f.getModel().name === 'slider1');
         cy.get(`#${id}`).find(selectors.input).should('have.value', '20');
-        field.getModel().value = null;
+        cy.then(() => { field.getModel().value = null; });
         cy.get(`#${id}`).find(selectors.input).should('have.value', '');
         cy.get(`#${id}`).find(`.${bemBlock}__tooltip`).should('have.text', '');
         cy.get(`#${id}`).find(selectors.widget).should('not.have.attr', 'aria-valuetext');
         cy.get(`#${id}`).should('have.class', `${bemBlock}--empty`).and('not.have.class', `${bemBlock}--filled`);
-        field.getModel().value = 40;
+        cy.then(() => { field.getModel().value = 40; });
         cy.get(`#${id}`).find(selectors.input).should('have.value', '40');
         cy.get(`#${id}`).should('have.class', `${bemBlock}--filled`).and('not.have.class', `${bemBlock}--empty`);
     });
 
     it("should follow min, max and step changes made on the model", () => {
-        const [id, field] = getSliderEntries()[0];
+        const [id, field] = getSliderEntries().find(([, f]) => f.getModel().name === 'slider1');
         const model = field.getModel();
         model.minimum = 10;
         model.maximum = 50;
@@ -128,28 +128,30 @@ describe("Form with Slider", () => {
     it("should not render ticks when the range is not a multiple of the step", () => {
         const [id] = getSliderEntries().find(([, f]) => f.getModel().name === 'slider6');
         cy.get(`#${id}`).find(`.${bemBlock}__track`).should('not.have.class', `${bemBlock}__track--ticks`);
-        const [firstId, first] = getSliderEntries()[0];
+        const [firstId, first] = getSliderEntries().find(([, f]) => f.getModel().name === 'slider1');
         cy.get(`#${firstId}`).find(`.${bemBlock}__track`).should('have.class', `${bemBlock}__track--ticks`);
-        first.getModel().step = 7;
+        cy.then(() => { first.getModel().step = 7; });
         cy.get(`#${firstId}`).find(`.${bemBlock}__track`).should('not.have.class', `${bemBlock}__track--ticks`);
-        first.getModel().step = 10;
+        cy.then(() => { first.getModel().step = 10; });
         cy.get(`#${firstId}`).find(`.${bemBlock}__track`).should('have.class', `${bemBlock}__track--ticks`);
     });
 
     it("should keep the number input accessibility in sync with the range", () => {
-        const [id, field] = getSliderEntries()[0];
+        const [id, field] = getSliderEntries().find(([, f]) => f.getModel().name === 'slider1');
         cy.get(`#${id}`).find(selectors.input).should('have.attr', 'id', `${id}-input`);
-        field.getModel().label = {value: '<b>Quantity</b>', visible: true};
+        cy.then(() => { field.getModel().label = {value: '<b>Quantity</b>', visible: true}; });
         cy.get(`#${id}`).find(selectors.input).should('have.attr', 'aria-label', 'Quantity');
-        field.getModel().required = true;
+        cy.then(() => { field.getModel().required = true; });
         [selectors.widget, selectors.input].forEach(selector => {
             cy.get(`#${id}`).find(selector).should('have.attr', 'aria-required', 'true');
         });
-        field.getModel().value = null;
-        field.getModel().validate();
+        cy.then(() => {
+            field.getModel().value = null;
+            field.getModel().validate();
+        });
         cy.get(`#${id}`).find(selectors.input).should('have.attr', 'aria-invalid', 'true')
             .and('have.attr', 'aria-describedby').and('contain', `${id}__errormessage`);
-        field.getModel().required = false;
+        cy.then(() => { field.getModel().required = false; });
         [selectors.widget, selectors.input].forEach(selector => {
             cy.get(`#${id}`).find(selector).should('not.have.attr', 'aria-required');
         });
