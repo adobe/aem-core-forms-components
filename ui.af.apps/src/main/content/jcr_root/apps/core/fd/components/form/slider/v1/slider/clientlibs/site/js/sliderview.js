@@ -125,13 +125,30 @@
             }
         }
 
+        static isEmptyValue(value) {
+            return value === null || value === undefined || value === '';
+        }
+
         updateValue(value) {
             const widget = this.getWidget();
-            if (widget && value !== null && value !== undefined && value !== '') {
+            const isEmpty = Slider.isEmptyValue(value);
+            if (widget && !isEmpty) {
                 widget.value = value;
             }
-            this.#renderValue(widget ? widget.value : value);
-            super.updateEmptyStatus();
+            // a native range cannot be empty, so its sanitized value must not stand in for an empty model
+            this.#renderValue(isEmpty || !widget ? (isEmpty ? '' : value) : widget.value);
+            this.updateEmptyStatus();
+        }
+
+        updateEmptyStatus() {
+            if (!this.getWidget() || !this.element) {
+                return;
+            }
+            const isEmpty = Slider.isEmptyValue(this._model ? this._model.value : this.getWidget().value);
+            const filledClass = `${Slider.bemBlock}--filled`;
+            const emptyClass = `${Slider.bemBlock}--empty`;
+            this.element.classList.add(isEmpty ? emptyClass : filledClass);
+            this.element.classList.remove(isEmpty ? filledClass : emptyClass);
         }
 
         updateEnabled(enabled, state) {
