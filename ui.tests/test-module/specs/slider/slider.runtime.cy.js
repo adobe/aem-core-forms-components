@@ -48,7 +48,7 @@ describe("Form with Slider", () => {
     it("should export fieldType range and type number in the model", () => {
         expect(formContainer, "formcontainer is initialized").to.not.be.null;
         const sliders = getSliderEntries();
-        expect(sliders.length, "all sliders are initialized").to.equal(5);
+        expect(sliders.length, "all sliders are initialized").to.equal(6);
         sliders.forEach(([id, field]) => {
             expect(field.getId()).to.equal(id);
             expect(formContainer._model.getElement(id), "model and view are in sync").to.equal(field.getModel());

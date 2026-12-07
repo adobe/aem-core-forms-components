@@ -33,8 +33,10 @@ use(function () {
   var value = toNumber(properties.get('default'), min + range / 2);
   var pct = range > 0 ? Math.min(1, Math.max(0, (value - min) / range)) : 0;
   var tickCount = step > 0 ? Math.round(range / step) : 0;
+  // ticks are spread evenly, so they only match the selectable stops when the range is a multiple of the step
+  var showTicks = step > 0 && Math.abs(range / step - tickCount) < 1e-9 && tickCount >= 1 && tickCount <= 20;
   var trackStyle = '--cmp-slider-pct: ' + pct;
-  if (tickCount >= 1 && tickCount <= 20) {
+  if (showTicks) {
     trackStyle += '; --cmp-slider-ticks: ' + tickCount;
   }
   var showInput = String(properties.get('showInput')) === 'true';
@@ -42,7 +44,7 @@ use(function () {
     showInput: showInput,
     valueModeClass: showInput ? '' : ' cmp-adaptiveform-slider--value-always',
     trackStyle: trackStyle,
-    trackTicksClass: tickCount >= 1 && tickCount <= 20 ? ' cmp-adaptiveform-slider__track--ticks' : '',
+    trackTicksClass: showTicks ? ' cmp-adaptiveform-slider__track--ticks' : '',
     labelPath: labelPath,
     shortDescriptionPath: shortDescriptionPath,
     longDescriptionPath: longDescriptionPath,

@@ -80,6 +80,16 @@
                     tooltip="This is short description"
                     tooltipVisible="true"
                     id="tooltip_scenario_test"/>
+            <slider6
+                    jcr:primaryType="nt:unstructured"
+                    jcr:title="Slider 6 (range not a multiple of the step)"
+                    sling:resourceType="forms-components-examples/components/form/slider"
+                    fieldType="range"
+                    type="number"
+                    name="slider6"
+                    minimum="0"
+                    maximum="10"
+                    step="3"/>
             <numberinput1
                     jcr:primaryType="nt:unstructured"
                     jcr:title="Total (calculated from Slider 1)"

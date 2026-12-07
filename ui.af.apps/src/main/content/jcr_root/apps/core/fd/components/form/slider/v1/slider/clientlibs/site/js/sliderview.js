@@ -107,9 +107,12 @@
             const min = parseFloat(widget.min) || 0;
             const max = widget.max === '' ? 100 : parseFloat(widget.max);
             const step = parseFloat(widget.step);
-            const count = Math.round((max - min) / step);
+            const steps = (max - min) / step;
+            const count = Math.round(steps);
+            // ticks are spread evenly, so they only match the selectable stops when the range is a multiple of the step
+            const isDivisible = Math.abs(steps - count) < 1e-9;
             // too many ticks would merge into a solid bar
-            if (step > 0 && count >= 1 && count <= Slider.MAX_TICKS) {
+            if (step > 0 && isDivisible && count >= 1 && count <= Slider.MAX_TICKS) {
                 track.style.setProperty('--cmp-slider-ticks', String(count));
                 track.classList.add(`${Slider.bemBlock}__track--ticks`);
             } else {
