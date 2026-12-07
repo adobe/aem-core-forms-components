@@ -93,6 +93,19 @@ describe("Form with Slider", () => {
         cy.get(`#${id}`).find(selectors.input).should('have.value', '35');
     });
 
+    it("should clear the displayed value when the model value is cleared", () => {
+        const [id, field] = getSliderEntries()[0];
+        cy.get(`#${id}`).find(selectors.input).should('have.value', '20');
+        field.getModel().value = null;
+        cy.get(`#${id}`).find(selectors.input).should('have.value', '');
+        cy.get(`#${id}`).find(`.${bemBlock}__tooltip`).should('have.text', '');
+        cy.get(`#${id}`).find(selectors.widget).should('not.have.attr', 'aria-valuetext');
+        cy.get(`#${id}`).should('have.class', `${bemBlock}--empty`).and('not.have.class', `${bemBlock}--filled`);
+        field.getModel().value = 40;
+        cy.get(`#${id}`).find(selectors.input).should('have.value', '40');
+        cy.get(`#${id}`).should('have.class', `${bemBlock}--filled`).and('not.have.class', `${bemBlock}--empty`);
+    });
+
     it("should be keyboard focusable and honour the step", () => {
         const [id, field] = getSliderEntries()[0];
         cy.get(`#${id}`).find(selectors.widget).focus().should('have.focus')
