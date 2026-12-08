@@ -25,7 +25,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
  * Common chart configuration shared by form channels.
  */
 @ProviderType
-public interface Chart extends FormComponent {
+public interface Chart extends Base {
 
     /**
      * Returns the chart kind, such as line, bar or pie.
@@ -62,14 +62,4 @@ public interface Chart extends FormComponent {
         return null;
     }
 
-    /**
-     * Returns the chart heading, independently of the component's JCR title.
-     *
-     * @return the chart heading, or {@code null} if unset
-     */
-    @Nullable
-    @JsonInclude(JsonInclude.Include.NON_EMPTY)
-    default String getChartTitle() {
-        return null;
-    }
 }

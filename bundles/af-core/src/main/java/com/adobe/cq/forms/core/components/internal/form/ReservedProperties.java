@@ -57,7 +57,6 @@ public final class ReservedProperties {
     public static final String PN_TOOLTIP_VISIBLE = "tooltipVisible";
     public static final String PN_TYPE = "type";
     public static final String PN_CHART_TYPE = "fd:chartType";
-    public static final String PN_CHART_TITLE = "fd:chartTitle";
     public static final String PN_X_AXIS_REF = "fd:xAxisRef";
     public static final String PN_Y_AXIS_REF = "fd:yAxisRef";
     public static final String PN_DOR_TEMPLATE_REF = "dorTemplateRef";

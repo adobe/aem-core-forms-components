@@ -1,0 +1,17 @@
+{
+  "id": "unconfigured-chart",
+  "fieldType": "chart",
+  "name": "unconfiguredChart",
+  "label": {
+    "value": ""
+  },
+  "events": {
+    "custom:setProperty": [
+      "$event.payload"
+    ]
+  },
+  "properties": {
+    "fd:path": "/content/unconfigured-chart"
+  },
+  ":type": "core/fd/components/form/chart/v1/chart"
+}

@@ -28,14 +28,15 @@ import com.adobe.cq.forms.core.components.internal.form.FormConstants;
 import com.adobe.cq.forms.core.components.internal.form.ReservedProperties;
 import com.adobe.cq.forms.core.components.models.form.Chart;
 import com.adobe.cq.forms.core.components.models.form.FieldType;
-import com.adobe.cq.forms.core.components.util.AbstractFormComponentImpl;
+import com.adobe.cq.forms.core.components.util.AbstractBaseImpl;
 
 @Model(
     adaptables = { SlingHttpServletRequest.class, Resource.class },
-    adapters = { Chart.class, ComponentExporter.class },
+    adapters = { Chart.class,
+        ComponentExporter.class },
     resourceType = { FormConstants.RT_FD_FORM_CHART_V1 })
 @Exporter(name = ExporterConstants.SLING_MODEL_EXPORTER_NAME, extensions = ExporterConstants.SLING_MODEL_EXTENSION)
-public class ChartImpl extends AbstractFormComponentImpl implements Chart {
+public class ChartImpl extends AbstractBaseImpl implements Chart {
 
     @ValueMapValue(injectionStrategy = InjectionStrategy.OPTIONAL, name = ReservedProperties.PN_CHART_TYPE)
     private String chartType;
@@ -45,9 +46,6 @@ public class ChartImpl extends AbstractFormComponentImpl implements Chart {
 
     @ValueMapValue(injectionStrategy = InjectionStrategy.OPTIONAL, name = ReservedProperties.PN_Y_AXIS_REF)
     private String yAxisRef;
-
-    @ValueMapValue(injectionStrategy = InjectionStrategy.OPTIONAL, name = ReservedProperties.PN_CHART_TITLE)
-    private String chartTitle;
 
     @Override
     public String getChartType() {
@@ -65,12 +63,12 @@ public class ChartImpl extends AbstractFormComponentImpl implements Chart {
     }
 
     @Override
-    public String getChartTitle() {
-        return chartTitle;
+    public String getFieldType() {
+        return super.getFieldType(FieldType.CHART);
     }
 
     @Override
-    public String getFieldType() {
-        return super.getFieldType(FieldType.CHART);
+    public Type getType() {
+        return null;
     }
 }

@@ -1,0 +1,25 @@
+{
+  "id": "transaction-chart",
+  "fieldType": "chart",
+  "name": "transactionChart",
+  "chartType": "line",
+  "label": {
+    "visible": true,
+    "value": "Transaction Summary"
+  },
+  "xAxisRef": "$.transactiondata.transactionTypeSummary[*].transactionType",
+  "yAxisRef": "$.transactiondata.transactionTypeSummary[*].transactionCount",
+  "events": {
+    "custom:setProperty": [
+      "$event.payload"
+    ]
+  },
+  "properties": {
+    "customChartMetadata": "preserved",
+    "fd:dor": {
+      "dorExclusion": true
+    },
+    "fd:path": "/content/chart"
+  },
+  ":type": "core/fd/components/form/chart/v1/chart"
+}
