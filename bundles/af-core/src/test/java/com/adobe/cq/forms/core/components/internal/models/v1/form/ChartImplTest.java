@@ -52,6 +52,20 @@ class ChartImplTest {
     }
 
     @Test
+    void defaultImplementationReturnsUnsetChartProperties() {
+        Chart chart = new Chart() {
+            @Override
+            public String getFieldType() {
+                return "chart";
+            }
+        };
+
+        assertNull(chart.getChartType());
+        assertNull(chart.getXAxisRef());
+        assertNull(chart.getYAxisRef());
+    }
+
+    @Test
     void adaptsAndSelectsExporterWithoutAComponentDefinition() {
         Chart chart = Utils.getComponentUnderTest(PATH_CHART, Chart.class, context);
 
