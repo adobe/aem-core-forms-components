@@ -48,17 +48,12 @@ class ChartImplTest {
     @BeforeEach
     void setUp() {
         context.addModelsForClasses(ChartImpl.class);
-        context.create().resource(PATH_CHART,
-            "sling:resourceType", FormConstants.RT_FD_FORM_CHART_V1,
-            "name", "transactionChart",
-            "fieldType", "chart",
-            "jcr:title", "Component title",
-            "chartTitle", "Transaction Summary",
-            "chartType", "line",
-            "xAxisRef", "$.transactiondata.transactionTypeSummary[*].transactionType",
-            "yAxisRef", "$.transactiondata.transactionTypeSummary[*].transactionCount",
-            "customChartMetadata", "preserved",
-            "dorExclusion", true);
+        context.create().resource(PATH_CHART, "sling:resourceType", FormConstants.RT_FD_FORM_CHART_V1, "name",
+                "transactionChart", "fieldType", "chart", "jcr:title", "Component title", "fd:chartTitle",
+                "Transaction Summary", "fd:chartType", "line", "fd:xAxisRef",
+                "$.transactiondata.transactionTypeSummary[*].transactionType", "fd:yAxisRef",
+                "$.transactiondata.transactionTypeSummary[*].transactionCount", "customChartMetadata", "preserved",
+                "dorExclusion", true);
     }
 
     @Test
@@ -76,17 +71,21 @@ class ChartImplTest {
     @Test
     void exportsCommonPropertiesInAuthorPublishAndDorViews() throws Exception {
         Chart chart = Utils.getComponentUnderTest(PATH_CHART, Chart.class, context);
-        for (Class<? extends Views.Publish> view : Arrays.asList(Views.Author.class, Views.Publish.class, Views.DoR.class)) {
+        for (Class<? extends Views.Publish> view : Arrays.asList(Views.Author.class, Views.Publish.class,
+                Views.DoR.class)) {
             JsonNode json = new ObjectMapper().readTree(Utils.getJson(chart, view));
             assertEquals("line", json.path("chartType").asText());
             assertEquals("Transaction Summary", json.path("chartTitle").asText());
             assertEquals("$.transactiondata.transactionTypeSummary[*].transactionType", json.path("xAxisRef").asText());
-            assertEquals("$.transactiondata.transactionTypeSummary[*].transactionCount", json.path("yAxisRef").asText());
+            assertEquals("$.transactiondata.transactionTypeSummary[*].transactionCount",
+                    json.path("yAxisRef").asText());
             assertFalse(json.has("xaxisRef"));
             assertFalse(json.has("yaxisRef"));
             JsonNode properties = json.path("properties");
             for (String property : Arrays.asList("chartType", "chartTitle", "xAxisRef", "yAxisRef")) {
                 assertFalse(properties.has(property), property + " must be top-level only");
+                assertFalse(json.has("fd:" + property), property + " must be exported without the JCR prefix");
+                assertFalse(properties.has("fd:" + property), property + " must not leak into custom properties");
             }
             assertEquals("preserved", properties.path("customChartMetadata").asText());
             assertTrue(properties.path("fd:dor").path("dorExclusion").asBoolean());
@@ -96,10 +95,8 @@ class ChartImplTest {
 
     @Test
     void omitsEmptyOrUnsetCommonPropertiesAndDefaultsFieldTypeWithoutChangingVisibility() throws Exception {
-        Resource resource = context.create().resource("/content/unconfigured-chart",
-            "sling:resourceType", FormConstants.RT_FD_FORM_CHART_V1,
-            "name", "unconfiguredChart",
-            "chartTitle", "");
+        Resource resource = context.create().resource("/content/unconfigured-chart", "sling:resourceType",
+                FormConstants.RT_FD_FORM_CHART_V1, "name", "unconfiguredChart", "fd:chartTitle", "");
         Chart chart = Utils.getComponentUnderTest(resource.getPath(), Chart.class, context);
         JsonNode json = new ObjectMapper().readTree(Utils.getCompleteJson(chart));
 
