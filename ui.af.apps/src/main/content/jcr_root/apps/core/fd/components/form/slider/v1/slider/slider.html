@@ -23,7 +23,7 @@
      data-sly-use.questionMark="${renderer.questionMarkPath}"
      data-sly-use.formstructparser="com.adobe.cq.forms.core.components.models.form.FormStructureParser"
      data-sly-use.slider="com.adobe.cq.forms.core.components.models.form.Slider"></sly>
-<div class="${'cmp-adaptiveform-slider{0}' @ format=renderer.valueModeClass, context='attribute'}"
+<div class="${slider.properties['fd:showInput'] ? 'cmp-adaptiveform-slider' : 'cmp-adaptiveform-slider cmp-adaptiveform-slider--value-always'}"
      data-cmp-is="adaptiveFormSlider"
      data-cmp-visible="${slider.visible ? 'true' : 'false'}"
      data-cmp-enabled="${slider.enabled ? 'true' : 'false'}"
@@ -37,7 +37,7 @@
       <div data-sly-call="${questionMark.questionMark @componentId=slider.id, longDescription=slider.description, bemBlock='cmp-adaptiveform-slider'}" data-sly-unwrap></div>
     </div>
     <div class="cmp-adaptiveform-slider__widget-container">
-        <div class="${'cmp-adaptiveform-slider__track cmp-adaptiveform-slider__track--enhanced{0}' @ format=renderer.trackTicksClass, context='attribute'}" style="${renderer.trackStyle @ context='styleString'}">
+        <div class="cmp-adaptiveform-slider__track cmp-adaptiveform-slider__track--enhanced">
             <input
                     class="cmp-adaptiveform-slider__widget"
                     id="${widgetId}"
@@ -58,7 +58,7 @@
             <span class="cmp-adaptiveform-slider__min" aria-hidden="true">${slider.minimumNumber}</span>
             <span class="cmp-adaptiveform-slider__max" aria-hidden="true">${slider.maximumNumber}</span>
         </div>
-        <input data-sly-test="${renderer.showInput}"
+        <input data-sly-test="${slider.properties['fd:showInput']}"
                class="cmp-adaptiveform-slider__input"
                id="${'{0}-{1}' @ format=[slider.id, 'input']}"
                type="number"
