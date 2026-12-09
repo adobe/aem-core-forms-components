@@ -1826,8 +1826,8 @@
             "visible",
             "label",
             "chartType",
-            "xAxisRef",
-            "yAxisRef",
+            "xAxisDataRef",
+            "yAxisDataRef",
             "properties",
             "events",
             "rules"

@@ -7,8 +7,8 @@
     "visible": true,
     "value": "Transaction Summary"
   },
-  "xAxisRef": "$.transactiondata.transactionTypeSummary[*].transactionType",
-  "yAxisRef": "$.transactiondata.transactionTypeSummary[*].transactionCount",
+  "xAxisDataRef": "$.transactiondata.transactionTypeSummary[*].transactionType",
+  "yAxisDataRef": "$.transactiondata.transactionTypeSummary[*].transactionCount",
   "events": {
     "custom:setProperty": [
       "$event.payload"

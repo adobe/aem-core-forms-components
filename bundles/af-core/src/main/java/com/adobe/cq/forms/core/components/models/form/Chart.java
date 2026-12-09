@@ -25,8 +25,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
  * Common chart configuration shared by form channels.
  *
  * <p>
- * {@code xAxisRef} is a data reference pointing to category labels in the supplied form data;
- * {@code yAxisRef} points to their numeric values. These properties contain paths, not the data itself.
+ * {@code xAxisDataRef} is a data reference pointing to category labels in the supplied form data;
+ * {@code yAxisDataRef} points to their numeric values. These properties contain paths, not the data itself.
  * {@code $} means the root of the supplied data.
  *
  * <p>
@@ -34,9 +34,9 @@ import com.fasterxml.jackson.annotation.JsonProperty;
  * Values at matching positions form a chart point. For example:
  *
  * <pre>
- * Data:     {"rows": [{"category": "Jan", "count": 10}, {"category": "Feb", "count": 20}]}
- * xAxisRef: $.rows[*].category  -&gt; ["Jan", "Feb"]
- * yAxisRef: $.rows[*].count     -&gt; [10, 20]
+ * Data:         {"rows": [{"category": "Jan", "count": 10}, {"category": "Feb", "count": 20}]}
+ * xAxisDataRef: $.rows[*].category  -&gt; ["Jan", "Feb"]
+ * yAxisDataRef: $.rows[*].count     -&gt; [10, 20]
  * </pre>
  *
  * <p>
@@ -61,28 +61,28 @@ public interface Chart extends Base {
     /**
      * Returns the data-reference path to the chart's category labels in the supplied form data.
      * For example, {@code $.rows[*].category} selects an array such as {@code ["Jan", "Feb"]}.
-     * Each label is paired with the Y-axis value at the same position; see {@link #getYAxisRef()}.
+     * Each label is paired with the Y-axis value at the same position; see {@link #getYAxisDataRef()}.
      *
      * @return the path to the category array, or {@code null} if unset
      */
     @Nullable
-    @JsonProperty("xAxisRef")
+    @JsonProperty("xAxisDataRef")
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
-    default String getXAxisRef() {
+    default String getXAxisDataRef() {
         return null;
     }
 
     /**
      * Returns the data-reference path to the chart's numeric values in the supplied form data.
      * For example, {@code $.rows[*].count} selects an array such as {@code [10, 20]}.
-     * Each value is paired with the X-axis label at the same position; see {@link #getXAxisRef()}.
+     * Each value is paired with the X-axis label at the same position; see {@link #getXAxisDataRef()}.
      *
      * @return the path to the numeric array, or {@code null} if unset
      */
     @Nullable
-    @JsonProperty("yAxisRef")
+    @JsonProperty("yAxisDataRef")
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
-    default String getYAxisRef() {
+    default String getYAxisDataRef() {
         return null;
     }
 

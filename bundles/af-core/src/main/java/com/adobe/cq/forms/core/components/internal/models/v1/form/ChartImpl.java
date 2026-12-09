@@ -41,11 +41,11 @@ public class ChartImpl extends AbstractBaseImpl implements Chart {
     @ValueMapValue(injectionStrategy = InjectionStrategy.OPTIONAL, name = ReservedProperties.PN_CHART_TYPE)
     private String chartType;
 
-    @ValueMapValue(injectionStrategy = InjectionStrategy.OPTIONAL, name = ReservedProperties.PN_X_AXIS_REF)
-    private String xAxisRef;
+    @ValueMapValue(injectionStrategy = InjectionStrategy.OPTIONAL, name = ReservedProperties.PN_X_AXIS_DATA_REF)
+    private String xAxisDataRef;
 
-    @ValueMapValue(injectionStrategy = InjectionStrategy.OPTIONAL, name = ReservedProperties.PN_Y_AXIS_REF)
-    private String yAxisRef;
+    @ValueMapValue(injectionStrategy = InjectionStrategy.OPTIONAL, name = ReservedProperties.PN_Y_AXIS_DATA_REF)
+    private String yAxisDataRef;
 
     @Override
     public String getChartType() {
@@ -53,13 +53,13 @@ public class ChartImpl extends AbstractBaseImpl implements Chart {
     }
 
     @Override
-    public String getXAxisRef() {
-        return xAxisRef;
+    public String getXAxisDataRef() {
+        return xAxisDataRef;
     }
 
     @Override
-    public String getYAxisRef() {
-        return yAxisRef;
+    public String getYAxisDataRef() {
+        return yAxisDataRef;
     }
 
     @Override

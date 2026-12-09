@@ -61,8 +61,8 @@ class ChartImplTest {
         };
 
         assertNull(chart.getChartType());
-        assertNull(chart.getXAxisRef());
-        assertNull(chart.getYAxisRef());
+        assertNull(chart.getXAxisDataRef());
+        assertNull(chart.getYAxisDataRef());
     }
 
     @Test
@@ -89,13 +89,13 @@ class ChartImplTest {
             assertTrue(json.path("label").path("visible").asBoolean());
             assertFalse(json.has("chartTitle"));
             assertFalse(json.has("type"));
-            assertEquals("$.transactiondata.transactionTypeSummary[*].transactionType", json.path("xAxisRef").asText());
+            assertEquals("$.transactiondata.transactionTypeSummary[*].transactionType", json.path("xAxisDataRef").asText());
             assertEquals("$.transactiondata.transactionTypeSummary[*].transactionCount",
-                json.path("yAxisRef").asText());
-            assertFalse(json.has("xaxisRef"));
-            assertFalse(json.has("yaxisRef"));
+                json.path("yAxisDataRef").asText());
+            assertFalse(json.has("xaxisDataRef"));
+            assertFalse(json.has("yaxisDataRef"));
             JsonNode properties = json.path("properties");
-            for (String property : Arrays.asList("chartType", "xAxisRef", "yAxisRef")) {
+            for (String property : Arrays.asList("chartType", "xAxisDataRef", "yAxisDataRef")) {
                 assertFalse(properties.has(property), property + " must be top-level only");
                 assertFalse(json.has("fd:" + property), property + " must be exported without the JCR prefix");
                 assertFalse(properties.has("fd:" + property), property + " must not leak into custom properties");
@@ -129,8 +129,8 @@ class ChartImplTest {
         assertEquals("", json.path("label").path("value").asText());
         assertFalse(json.has("chartTitle"));
         assertFalse(json.has("chartType"));
-        assertFalse(json.has("xAxisRef"));
-        assertFalse(json.has("yAxisRef"));
+        assertFalse(json.has("xAxisDataRef"));
+        assertFalse(json.has("yAxisDataRef"));
         assertFalse(json.path("properties").has("chartTitle"));
         assertNotNull(context.currentResource().adaptTo(ComponentExporter.class));
     }

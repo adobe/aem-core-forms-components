@@ -8,8 +8,8 @@
     "jcr:title": "Transaction Summary",
     "hideTitle": false,
     "fd:chartType": "line",
-    "fd:xAxisRef": "$.transactiondata.transactionTypeSummary[*].transactionType",
-    "fd:yAxisRef": "$.transactiondata.transactionTypeSummary[*].transactionCount",
+    "fd:xAxisDataRef": "$.transactiondata.transactionTypeSummary[*].transactionType",
+    "fd:yAxisDataRef": "$.transactiondata.transactionTypeSummary[*].transactionCount",
     "customChartMetadata": "preserved",
     "dorExclusion": true
   },
