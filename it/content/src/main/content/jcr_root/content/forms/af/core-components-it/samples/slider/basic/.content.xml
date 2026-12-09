@@ -29,8 +29,8 @@
                     name="slider1"
                     minimum="0"
                     maximum="100"
-                    step="5"
-                    showInput="true"
+                    fd:step="5"
+                    fd:showInput="true"
                     default="20"/>
             <slider2
                     jcr:primaryType="nt:unstructured"
@@ -41,7 +41,7 @@
                     name="slider2"
                     minimum="10"
                     maximum="50"
-                    step="10"/>
+                    fd:step="10"/>
             <slider3
                     jcr:primaryType="nt:unstructured"
                     jcr:title="Slider 3 (read-only)"
@@ -51,7 +51,7 @@
                     name="slider3"
                     minimum="0"
                     maximum="10"
-                    step="1"
+                    fd:step="1"
                     default="3"
                     readOnly="{Boolean}true"/>
             <slider4
@@ -63,7 +63,7 @@
                     name="slider4"
                     minimum="0"
                     maximum="10"
-                    step="1"
+                    fd:step="1"
                     default="4"
                     enabled="{Boolean}false"/>
             <slider5
@@ -75,7 +75,7 @@
                     name="slider5"
                     minimum="0"
                     maximum="100"
-                    step="1"
+                    fd:step="1"
                     description="This is long description"
                     tooltip="This is short description"
                     tooltipVisible="true"
@@ -89,7 +89,7 @@
                     name="slider6"
                     minimum="0"
                     maximum="10"
-                    step="3"/>
+                    fd:step="3"/>
             <numberinput1
                     jcr:primaryType="nt:unstructured"
                     jcr:title="Total (calculated from Slider 1)"

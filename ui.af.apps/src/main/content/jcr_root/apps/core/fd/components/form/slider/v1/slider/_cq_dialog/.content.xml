@@ -50,7 +50,7 @@
                                             <showInput
                                                     jcr:primaryType="nt:unstructured"
                                                     sling:resourceType="granite/ui/components/coral/foundation/form/checkbox"
-                                                    name="./showInput"
+                                                    name="./fd:showInput"
                                                     text="Allow users to enter a slider value"
                                                     fieldDescription="Add a number field alongside the slider so users can enter a value instead of moving the slider."
                                                     uncheckedValue="false"
@@ -81,7 +81,7 @@
                                                     fieldDescription="Granularity of the slider. Must be greater than 0."
                                                     min="0"
                                                     step="any"
-                                                    name="./step"/>
+                                                    name="./fd:step"/>
                                             <default
                                                     jcr:primaryType="nt:unstructured"
                                                     sling:resourceType="granite/ui/components/coral/foundation/form/numberfield"

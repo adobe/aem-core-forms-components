@@ -38,8 +38,8 @@
                         name="slider"
                         minimum="0"
                         maximum="100"
-                        step="5"
-                        showInput="true"
+                        fd:step="5"
+                        fd:showInput="true"
                         default="20"/>
             </panelcontainer>
         </guideContainer>

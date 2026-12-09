@@ -58,7 +58,7 @@ describe('Page - Authoring', function () {
                         cy.get("[name='./jcr:title']").should("exist");
                         cy.get("[name='./minimum']").should("exist");
                         cy.get("[name='./maximum']").should("exist");
-                        cy.get("[name='./step']").should("exist");
+                        cy.get("[name='./fd:step']").should("exist");
                         cy.get("[name='./default']").should("exist");
                         cy.get('.cq-dialog-submit').should('be.visible');
                         cy.get('.cq-dialog-cancel').should('be.visible').click().then(() => {
