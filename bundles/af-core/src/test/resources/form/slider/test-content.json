@@ -6,9 +6,10 @@
     "jcr:title": "def",
     "fieldType": "range",
     "customProp": "customPropValue",
+    "fd:showInput": true,
     "minimum": "0",
     "maximum": "100",
-    "step": "5",
+    "fd:step": "5",
     "default": "20"
   },
   "slider-disabled": {
@@ -18,7 +19,7 @@
     "fieldType": "range",
     "minimum": "0",
     "maximum": "10",
-    "step": "1",
+    "fd:step": "1",
     "default": "4",
     "enabled": false
   },
@@ -45,7 +46,7 @@
     "type": "number",
     "minimum": 10,
     "maximum": 50,
-    "step": 0.5,
+    "fd:step": 0.5,
     "default": 12
   },
   "slider-without-fieldtype": {
@@ -65,7 +66,7 @@
     "type": "integer",
     "minimum": "0",
     "maximum": "10",
-    "step": "1"
+    "fd:step": "1"
   },
   "slider-datalayer": {
     "jcr:primaryType": "nt:unstructured",
@@ -75,7 +76,7 @@
     "fieldType": "range",
     "minimum": "0",
     "maximum": "100",
-    "step": "10",
+    "fd:step": "10",
     "fd:dor": {
       "jcr:primaryType": "nt:unstructured"
     },

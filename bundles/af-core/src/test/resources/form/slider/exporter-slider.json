@@ -14,7 +14,8 @@
   },
   "properties": {
     "customProp": "customPropValue",
-    "fd:path": "/content/slider"
+    "fd:path": "/content/slider",
+    "fd:showInput": true
   },
   "step": 5,
   "minimum": 0,

@@ -31,7 +31,8 @@
     "afs:layout": {
       "tooltipVisible": false
     },
-    "fd:path": "/content/slider-customized"
+    "fd:path": "/content/slider-customized",
+    "fd:showInput": false
   },
   "step": 0.5,
   "minimum": 10,

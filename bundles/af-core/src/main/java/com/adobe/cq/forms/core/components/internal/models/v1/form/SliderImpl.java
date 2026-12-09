@@ -15,10 +15,13 @@
  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 package com.adobe.cq.forms.core.components.internal.models.v1.form;
 
+import java.util.Map;
+
 import javax.annotation.Nullable;
 
 import org.apache.sling.api.SlingHttpServletRequest;
 import org.apache.sling.api.resource.Resource;
+import org.apache.sling.models.annotations.Default;
 import org.apache.sling.models.annotations.Exporter;
 import org.apache.sling.models.annotations.Model;
 import org.apache.sling.models.annotations.injectorspecific.InjectionStrategy;
@@ -30,7 +33,6 @@ import com.adobe.cq.forms.core.components.internal.form.FormConstants;
 import com.adobe.cq.forms.core.components.internal.form.ReservedProperties;
 import com.adobe.cq.forms.core.components.models.form.FieldType;
 import com.adobe.cq.forms.core.components.models.form.Slider;
-import com.adobe.cq.forms.core.components.util.AbstractFieldImpl;
 import com.adobe.cq.forms.core.components.util.ComponentUtils;
 
 @Model(
@@ -39,38 +41,27 @@ import com.adobe.cq.forms.core.components.util.ComponentUtils;
         ComponentExporter.class },
     resourceType = { FormConstants.RT_FD_FORM_SLIDER_V1 })
 @Exporter(name = ExporterConstants.SLING_MODEL_EXPORTER_NAME, extensions = ExporterConstants.SLING_MODEL_EXTENSION)
-public class SliderImpl extends AbstractFieldImpl implements Slider {
+public class SliderImpl extends NumberInputImpl implements Slider {
 
     @ValueMapValue(injectionStrategy = InjectionStrategy.OPTIONAL, name = ReservedProperties.PN_STEP)
     @Nullable
     private String stepAsStr;
 
-    @Override
-    @Nullable
-    public Number getMinimumNumber() {
-        return ComponentUtils.parseNumber(minimumAsStr);
-    }
+    @ValueMapValue(injectionStrategy = InjectionStrategy.OPTIONAL, name = ReservedProperties.PN_SHOW_INPUT)
+    @Default(booleanValues = false)
+    private boolean showInput;
 
     @Override
-    @Nullable
-    public Number getMaximumNumber() {
-        return ComponentUtils.parseNumber(maximumAsStr);
+    public Map<String, Object> getProperties() {
+        Map<String, Object> properties = super.getProperties();
+        properties.put(ReservedProperties.PN_SHOW_INPUT, showInput);
+        return properties;
     }
 
     @Override
     @Nullable
     public Number getStep() {
         return ComponentUtils.parseNumber(stepAsStr);
-    }
-
-    @Override
-    public Type getType() {
-        Type superType = super.getType();
-        if (Type.STRING.equals(superType)) {
-            return Type.NUMBER;
-        } else {
-            return superType;
-        }
     }
 
     @Override

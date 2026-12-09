@@ -125,9 +125,22 @@ public class SliderImplTest {
         Slider slider = Utils.getComponentUnderTest(PATH_SLIDER, Slider.class, context);
         Map<String, Object> properties = slider.getProperties();
         assertFalse(properties.containsKey("step"));
+        assertFalse(properties.containsKey("fd:step"));
         assertFalse(properties.containsKey("minimum"));
         assertFalse(properties.containsKey("maximum"));
         assertEquals("customPropValue", properties.get("customProp"));
+    }
+
+    @Test
+    void testShowInputExportedInProperties() {
+        Slider slider = Utils.getComponentUnderTest(PATH_SLIDER, Slider.class, context);
+        assertEquals(true, slider.getProperties().get("fd:showInput"));
+    }
+
+    @Test
+    void testShowInputDefaultsToFalseInProperties() {
+        Slider slider = Utils.getComponentUnderTest(PATH_SLIDER_WITHOUT_FIELDTYPE, Slider.class, context);
+        assertEquals(false, slider.getProperties().get("fd:showInput"));
     }
 
     @Test

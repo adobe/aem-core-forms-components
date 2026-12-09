@@ -14,7 +14,8 @@
     ]
   },
   "properties": {
-    "fd:path": "/content/slider-disabled"
+    "fd:path": "/content/slider-disabled",
+    "fd:showInput": false
   },
   "step": 1,
   "minimum": 0,
