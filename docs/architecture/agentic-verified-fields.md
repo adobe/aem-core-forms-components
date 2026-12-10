@@ -69,6 +69,33 @@ the value must come from a trusted verifier that holds the real record, not from
 
 Demo data (fictional): Suresh Mehta (parent), DOB 1958-03-14, policy HLT-5678-2026, bill 4200 at City Care Hospital.
 
+## Native OpenID4VP verifier (wallet credentials)
+
+A verifier cloud configuration with `type="openid4vp"` makes AEM itself the OpenID4VP 1.0 verifier, so no external
+verification service is needed. The person presents a digital credential (SD-JWT VC) from their wallet and AEM checks
+it (`OpenId4VpFieldVerifier`, `SdJwtVerifier`, `OpenId4VpServlet`).
+
+- Flow: **Fill with …** → `op=authorize` (binding cookie as before) → AEM consent page
+  (`/bin/forms/fdverify/openid4vp?op=consent`) with an **Open wallet** link and the `openid4vp://` URI → the wallet
+  fetches the unsigned request object (`client_id=redirect_uri:<response_uri>`, `nonce`, `state`, DCQL query) and posts
+  `vp_token` with `direct_post` → AEM checks it and sends the browser back to the form with `fdv=approved`.
+  The same-device flow uses the wallet's `redirect_uri`; the consent page also polls (`op=state`) for the cross-device flow.
+- Checks: issuer JWT `typ=dc+sd-jwt`, ES256 signature by a pinned issuer key (`kid`), `iss` and `vct` as configured,
+  not expired, every disclosure covered by `_sd`; KB-JWT signed by `cnf.jwk`, `aud` = client_id, `nonce`, `iat` within
+  5 minutes, `sd_hash`. A failed check marks the challenge `failed` (`PROOF_INVALID`).
+- Configuration (`settings/cloudconfigs/fd-verification/<name>/jcr:content`): `type=openid4vp`, `issuer`,
+  `issuerJwksUrl` or inline `issuerJwks`, `vct`, `claims`, `claimPaths` (`formClaim=credential.path`), `walletUrl`
+  (web wallet for the **Open wallet** link), optional `publicUrl` (the AEM origin the wallet can reach; default is the
+  form's origin), `audience`, `displayName`, `subjects`.
+- The wallet calls `/bin/forms/fdverify/openid4vp` without an AEM session: the servlet opts out of authentication
+  (`sling.auth.requirements`), and the Sling referrer filter must exclude the path (`it/config` ships a
+  `ReferrerFilterAmendmentImpl` for this). If the Granite CSRF filter rejects the anonymous POST, add the path to its
+  `filter.excluded.paths`.
+
+Demo: `cd forms-passport/mockwallet && npm start` (port 8790, prints the PIN), then open
+`/content/forms/af/core-components-it/samples/verification/licence.html` and fill **Driving licence number** and
+**Surname on licence** from the wallet (`KA01 20110012345`, mock issuer `https://mock-issuer.invalid`).
+
 ## Known POC limits
 
 - Challenges, evidence and receipts are kept in memory (single node); production needs a shared store.
@@ -77,7 +104,7 @@ Demo data (fictional): Suresh Mehta (parent), DOB 1958-03-14, policy HLT-5678-20
 
 ## Tests
 
-- Java: `mvn test -Dtest=VerificationServiceTest -Djacoco.skip=true` (in `bundles/af-core`)
+- Java: `mvn test -Dtest='VerificationServiceTest,OpenId4VpFieldVerifierTest' -Djacoco.skip=true` (in `bundles/af-core`)
 - Mock verifier: `npm test` (in `it/mock-verifier`)
 
 ## Public demo over ngrok (one free domain)

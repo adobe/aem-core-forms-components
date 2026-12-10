@@ -8,4 +8,5 @@
     <filter root="/apps/system/config/org.apache.sling.serviceusermapping.impl.ServiceUserMapperImpl.amended~headlessreplication.cfg.json"/>
     <filter root="/apps/system/config/com.adobe.granite.toggle.monitor.systemproperty~agentverifiedfields.cfg.json"/>
     <filter root="/apps/system/config/com.adobe.cq.forms.core.components.internal.verification.HttpFieldVerifier~acme.cfg.json"/>
+    <filter root="/apps/system/config/org.apache.sling.security.impl.ReferrerFilterAmendmentImpl~fdverify-openid4vp.cfg.json"/>
 </workspaceFilter>

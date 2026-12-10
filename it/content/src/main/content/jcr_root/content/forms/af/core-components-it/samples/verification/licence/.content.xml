@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jcr:root xmlns:jcr="http://www.jcp.org/jcr/1.0" xmlns:nt="http://www.jcp.org/jcr/nt/1.0" xmlns:cq="http://www.day.com/jcr/cq/1.0" xmlns:sling="http://sling.apache.org/jcr/sling/1.0" xmlns:fd="http://www.adobe.com/aemfd/fd/1.0"
+          jcr:primaryType="cq:Page">
+    <jcr:content
+            cq:deviceGroups="[mobile/groups/responsive]"
+            cq:template="/conf/core-components-examples/settings/wcm/templates/af-blank-v2"
+            jcr:language="en"
+            jcr:primaryType="cq:PageContent"
+            jcr:title="Vehicle rental (OpenID4VP wallet-verified licence demo)"
+            sling:configRef="/conf/forms/core-components-it/samples/verification/licence/"
+            sling:resourceType="forms-components-examples/components/page">
+        <guideContainer
+                fd:version="2.1"
+                fd:verificationConfig="formpassport"
+                jcr:primaryType="nt:unstructured"
+                jcr:title="Vehicle rental"
+                sling:resourceType="forms-components-examples/components/form/container"
+                actionType="forms-core-components-it/customsubmission/logsubmit"
+                clientLibRef="fdtheme.aem-forms-demo.canvas-3-0"
+                dorType="none"
+                fieldType="form"
+                schemaType="none"
+                textIsRich="true"
+                thankYouMessage="&lt;p>Your rental request was submitted.&lt;/p>&lt;p>&lt;a href=&quot;/content/forms/af/core-components-it/samples/verification/licence/jcr:content/guideContainer.fdverify.pdf?op=receipt&quot; target=&quot;_blank&quot;>Download submission receipt (PDF)&lt;/a>&lt;/p>"
+                thankYouOption="message"
+                themeRef="/libs/fd/af/themes/canvas"
+                title="licence">
+            <renterName
+                    jcr:primaryType="nt:unstructured"
+                    jcr:title="Your full name"
+                    sling:resourceType="forms-components-examples/components/form/textinput"
+                    fieldType="text-input"
+                    name="renterName"
+                    required="{Boolean}true"/>
+            <pickupDate
+                    jcr:primaryType="nt:unstructured"
+                    jcr:title="Pick-up date"
+                    sling:resourceType="forms-components-examples/components/form/datepicker"
+                    fieldType="date-input"
+                    name="pickupDate"
+                    type="string"/>
+            <licenceNumber
+                    jcr:primaryType="nt:unstructured"
+                    jcr:title="Driving licence number"
+                    sling:resourceType="forms-components-examples/components/form/textinput"
+                    fieldType="text-input"
+                    name="licenceNumber"
+                    required="{Boolean}true">
+                <fd:verification
+                        jcr:primaryType="nt:unstructured"
+                        claim="licenceNumber"
+                        required="{Boolean}true"
+                        subject="self"/>
+            </licenceNumber>
+            <licenceHolderName
+                    jcr:primaryType="nt:unstructured"
+                    jcr:title="Surname on licence"
+                    sling:resourceType="forms-components-examples/components/form/textinput"
+                    fieldType="text-input"
+                    name="licenceHolderName"
+                    required="{Boolean}true">
+                <fd:verification
+                        jcr:primaryType="nt:unstructured"
+                        claim="licenceHolderName"
+                        required="{Boolean}true"
+                        subject="self"/>
+            </licenceHolderName>
+            <submit
+                    jcr:primaryType="nt:unstructured"
+                    jcr:title="Submit"
+                    sling:resourceType="forms-components-examples/components/form/actions/submit"
+                    buttonType="submit"
+                    dorExclusion="true"
+                    fieldType="button"
+                    name="submit">
+                <fd:events
+                        jcr:primaryType="nt:unstructured"
+                        click="[submitForm('custom:submitSuccess')]"/>
+            </submit>
+            <fd:events
+                    jcr:primaryType="nt:unstructured"
+                    submitError="[defaultSubmitErrorHandler('Submission failed.')]"/>
+        </guideContainer>
+    </jcr:content>
+</jcr:root>

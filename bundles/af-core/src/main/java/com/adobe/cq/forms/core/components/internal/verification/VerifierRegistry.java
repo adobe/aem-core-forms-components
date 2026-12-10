@@ -129,6 +129,16 @@ public class VerifierRegistry {
             return cached.verifier;
         }
         Map<String, Object> props = new LinkedHashMap<>(vm);
+        if (OpenId4VpFieldVerifier.TYPE.equals(vm.get("type", String.class))) {
+            String missing = OpenId4VpFieldVerifier.missingConfig(props);
+            if (missing != null) {
+                LOG.warn("OpenID4VP verifier configuration {} is missing {}", content.getPath(), missing);
+                return null;
+            }
+            FieldVerifier v = OpenId4VpFieldVerifier.fromProperties(id, props);
+            cloudVerifiers.put(content.getPath(), new CachedVerifier(stamp, v));
+            return v;
+        }
         props.put("clientSecret", unprotect(vm.get("clientSecret", "")));
         if (StringUtils.isAnyBlank(vm.get("issuer", String.class), vm.get("baseUrl", String.class),
             vm.get("audience", String.class))) {
