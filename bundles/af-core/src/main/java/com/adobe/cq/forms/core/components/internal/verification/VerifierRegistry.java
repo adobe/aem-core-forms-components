@@ -110,6 +110,26 @@ public class VerifierRegistry {
         return cloud != null ? cloud : verifiers.get(id);
     }
 
+    /**
+     * AEM Forms points {@code sling:configRef} of a form at its own {@code /conf/forms/...} folder, so the configuration
+     * container chosen in the form properties ({@code cq:conf}) is not part of context-aware resolution. Returns that
+     * container so configurations stored there are found too.
+     */
+    @Nullable
+    static String formConfContainer(@Nullable Resource context) {
+        for (Resource r = context; r != null; r = r.getParent()) {
+            String conf = r.getValueMap().get("cq:conf", String.class);
+            if (StringUtils.isBlank(conf)) {
+                Resource content = r.getChild("jcr:content");
+                conf = content == null ? null : content.getValueMap().get("cq:conf", String.class);
+            }
+            if (StringUtils.startsWith(conf, "/conf/")) {
+                return StringUtils.removeEnd(conf, "/");
+            }
+        }
+        return null;
+    }
+
     @Nullable
     private FieldVerifier fromCloudConfig(@NotNull Resource context, @NotNull String id) {
         ConfigurationResourceResolver resolver = configResolver;
@@ -118,6 +138,12 @@ public class VerifierRegistry {
         }
         Resource config = resolver.getResource(context, VerificationConstants.CLOUDCONFIG_BUCKET,
             VerificationConstants.CLOUDCONFIG_PREFIX + id);
+        if (config == null) {
+            String conf = formConfContainer(context);
+            config = conf == null ? null
+                : context.getResourceResolver().getResource(conf + "/" + VerificationConstants.CLOUDCONFIG_BUCKET + "/"
+                    + VerificationConstants.CLOUDCONFIG_PREFIX + id);
+        }
         Resource content = config == null ? null : config.getChild("jcr:content");
         if (content == null) {
             return null;
@@ -129,6 +155,20 @@ public class VerifierRegistry {
             return cached.verifier;
         }
         Map<String, Object> props = new LinkedHashMap<>(vm);
+        // Configurations created in Tools > Cloud Services may only have a title.
+        if (StringUtils.isBlank(vm.get("displayName", String.class)) && vm.containsKey("jcr:title")) {
+            props.put("displayName", vm.get("jcr:title", String.class));
+        }
+        if (OpenId4VpFieldVerifier.TYPE.equals(vm.get("type", String.class))) {
+            String missing = OpenId4VpFieldVerifier.missingConfig(props);
+            if (missing != null) {
+                LOG.warn("OpenID4VP verifier configuration {} is missing {}", content.getPath(), missing);
+                return null;
+            }
+            FieldVerifier v = OpenId4VpFieldVerifier.fromProperties(id, props);
+            cloudVerifiers.put(content.getPath(), new CachedVerifier(stamp, v));
+            return v;
+        }
         props.put("clientSecret", unprotect(vm.get("clientSecret", "")));
         if (StringUtils.isAnyBlank(vm.get("issuer", String.class), vm.get("baseUrl", String.class),
             vm.get("audience", String.class))) {
@@ -169,10 +209,26 @@ public class VerifierRegistry {
         if (!v.getClaims().contains(rule.getClaim())) {
             return "Verifier '" + v.getId() + "' cannot attest claim '" + rule.getClaim() + "'";
         }
-        if (!v.getSubjects().isEmpty() && !v.getSubjects().contains(rule.getSubject())) {
-            return "Verifier '" + v.getId() + "' does not support subject '" + rule.getSubject() + "'";
+        String subject = subjectFor(v, rule);
+        if (!v.getSubjects().isEmpty() && !v.getSubjects().contains(subject)) {
+            return "Verifier '" + v.getId() + "' does not support subject '" + subject + "'";
         }
         return null;
+    }
+
+    /** A field without an explicit subject uses the verifier's only subject, if it has exactly one. */
+    @NotNull
+    static String subjectFor(@NotNull FieldVerifier v, @NotNull FieldVerificationRule rule) {
+        if (!rule.isSubjectSet() && v.getSubjects().size() == 1) {
+            return v.getSubjects().get(0);
+        }
+        return rule.getSubject();
+    }
+
+    @NotNull
+    String subjectFor(@Nullable Resource context, @NotNull FieldVerificationRule rule) {
+        FieldVerifier v = get(context, rule.getVerifierId());
+        return v == null ? rule.getSubject() : subjectFor(v, rule);
     }
 
     /**

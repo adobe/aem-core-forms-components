@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  ~ Copyright 2026 Adobe
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~     http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~-->
+<!-- Fields shared by the create wizard and the properties page. Values are stored on the configuration's jcr:content. -->
+<jcr:root xmlns:sling="http://sling.apache.org/jcr/sling/1.0" xmlns:granite="http://www.adobe.com/jcr/granite/1.0"
+    xmlns:jcr="http://www.jcp.org/jcr/1.0" xmlns:nt="http://www.jcp.org/jcr/nt/1.0"
+    jcr:primaryType="nt:unstructured"
+    sling:resourceType="granite/ui/components/coral/foundation/fixedcolumns"
+    granite:class="fdv-cloudconfig-fields">
+    <items jcr:primaryType="nt:unstructured">
+        <column jcr:primaryType="nt:unstructured" sling:resourceType="granite/ui/components/coral/foundation/container">
+            <items jcr:primaryType="nt:unstructured">
+                <general
+                    jcr:primaryType="nt:unstructured"
+                    jcr:title="General"
+                    sling:resourceType="granite/ui/components/coral/foundation/form/fieldset">
+                    <items jcr:primaryType="nt:unstructured">
+                        <title
+                            jcr:primaryType="nt:unstructured"
+                            sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
+                            fieldLabel="Title"
+                            fieldDescription="Shown to authors and, unless a display name is set, to the person filling the form."
+                            name="./jcr:title"
+                            required="{Boolean}true"/>
+                        <displayName
+                            jcr:primaryType="nt:unstructured"
+                            sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
+                            fieldLabel="Display name"
+                            fieldDescription="Name of the verifier shown on the form, for example &quot;Digital driving licence (wallet)&quot;."
+                            name="./displayName"/>
+                        <type
+                            jcr:primaryType="nt:unstructured"
+                            sling:resourceType="granite/ui/components/coral/foundation/form/select"
+                            granite:class="fdv-type-select"
+                            fieldLabel="Verification method"
+                            name="./type">
+                            <items jcr:primaryType="nt:unstructured">
+                                <openid4vp jcr:primaryType="nt:unstructured" text="Digital wallet credential (OpenID4VP, SD-JWT VC)" value="openid4vp"/>
+                                <http jcr:primaryType="nt:unstructured" text="Verifier service (sign-in and consent over HTTP)" value="http"/>
+                            </items>
+                        </type>
+                        <issuer
+                            jcr:primaryType="nt:unstructured"
+                            sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
+                            fieldLabel="Issuer"
+                            fieldDescription="Trusted issuer identifier. Wallet credentials must carry exactly this iss value."
+                            name="./issuer"
+                            required="{Boolean}true"/>
+                        <claims
+                            jcr:primaryType="nt:unstructured"
+                            sling:resourceType="granite/ui/components/coral/foundation/form/multifield"
+                            fieldLabel="Claims"
+                            fieldDescription="Attributes this verifier can attest. Form fields pick one of these as their claim."
+                            required="{Boolean}true">
+                            <field
+                                jcr:primaryType="nt:unstructured"
+                                sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
+                                name="./claims"/>
+                        </claims>
+                        <claimsHint
+                            jcr:primaryType="nt:unstructured"
+                            sling:resourceType="granite/ui/components/coral/foundation/form/hidden"
+                            name="./claims@TypeHint"
+                            value="String[]"/>
+                        <subjects
+                            jcr:primaryType="nt:unstructured"
+                            sling:resourceType="granite/ui/components/coral/foundation/form/multifield"
+                            fieldLabel="Subjects"
+                            fieldDescription="Whose data the verifier attests, for example &quot;self&quot;. Leave empty to allow any.">
+                            <field
+                                jcr:primaryType="nt:unstructured"
+                                sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
+                                name="./subjects"/>
+                        </subjects>
+                        <subjectsHint
+                            jcr:primaryType="nt:unstructured"
+                            sling:resourceType="granite/ui/components/coral/foundation/form/hidden"
+                            name="./subjects@TypeHint"
+                            value="String[]"/>
+                        <audience
+                            jcr:primaryType="nt:unstructured"
+                            sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
+                            fieldLabel="Audience"
+                            fieldDescription="Audience of the signed verification results."
+                            name="./audience"/>
+                        <publicUrl
+                            jcr:primaryType="nt:unstructured"
+                            sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
+                            fieldLabel="Public URL"
+                            fieldDescription="Optional. Externally reachable base URL (for example an ngrok tunnel) used in links sent to wallets or the verifier."
+                            name="./publicUrl"/>
+                    </items>
+                </general>
+                <wallet
+                    jcr:primaryType="nt:unstructured"
+                    jcr:title="Digital wallet credential"
+                    sling:resourceType="granite/ui/components/coral/foundation/form/fieldset"
+                    granite:class="fdv-type-group"
+                    granite:hidden="{Boolean}true">
+                    <granite:data jcr:primaryType="nt:unstructured" fdv-type="openid4vp"/>
+                    <items jcr:primaryType="nt:unstructured">
+                        <vct
+                            jcr:primaryType="nt:unstructured"
+                            sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
+                            fieldLabel="Credential type (vct)"
+                            fieldDescription="SD-JWT VC type the wallet must present, for example urn:formpassport:mock:driving_licence:1."
+                            name="./vct"/>
+                        <issuerJwksUrl
+                            jcr:primaryType="nt:unstructured"
+                            sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
+                            fieldLabel="Issuer key set URL (JWKS)"
+                            fieldDescription="Where to fetch the issuer's public keys. Cached for five minutes."
+                            name="./issuerJwksUrl"/>
+                        <issuerJwks
+                            jcr:primaryType="nt:unstructured"
+                            sling:resourceType="granite/ui/components/coral/foundation/form/textarea"
+                            fieldLabel="Issuer key set (JWKS JSON)"
+                            fieldDescription="Optional. Pinned issuer keys; used instead of the key set URL."
+                            name="./issuerJwks"
+                            rows="{Long}4"/>
+                        <claimPaths
+                            jcr:primaryType="nt:unstructured"
+                            sling:resourceType="granite/ui/components/coral/foundation/form/multifield"
+                            fieldLabel="Claim mapping"
+                            fieldDescription="claim=path inside the credential, for example licenceNumber=document_number or city=address.locality.">
+                            <field
+                                jcr:primaryType="nt:unstructured"
+                                sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
+                                name="./claimPaths"/>
+                        </claimPaths>
+                        <claimPathsHint
+                            jcr:primaryType="nt:unstructured"
+                            sling:resourceType="granite/ui/components/coral/foundation/form/hidden"
+                            name="./claimPaths@TypeHint"
+                            value="String[]"/>
+                        <walletUrl
+                            jcr:primaryType="nt:unstructured"
+                            sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
+                            fieldLabel="Web wallet URL"
+                            fieldDescription="Optional. Adds an &quot;Open wallet&quot; button for a web wallet (demo). Device wallets use the openid4vp:// link."
+                            name="./walletUrl"/>
+                    </items>
+                </wallet>
+                <service
+                    jcr:primaryType="nt:unstructured"
+                    jcr:title="Verifier service"
+                    sling:resourceType="granite/ui/components/coral/foundation/form/fieldset"
+                    granite:class="fdv-type-group"
+                    granite:hidden="{Boolean}true">
+                    <granite:data jcr:primaryType="nt:unstructured" fdv-type="http"/>
+                    <items jcr:primaryType="nt:unstructured">
+                        <baseUrl
+                            jcr:primaryType="nt:unstructured"
+                            sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
+                            fieldLabel="Service URL"
+                            fieldDescription="Base URL of the verifier service."
+                            name="./baseUrl"/>
+                        <clientSecret
+                            jcr:primaryType="nt:unstructured"
+                            sling:resourceType="granite/ui/components/coral/foundation/form/password"
+                            granite:class="fdv-secret"
+                            fieldLabel="Client secret"
+                            fieldDescription="Leave empty to keep the current secret."
+                            name="./clientSecret"/>
+                        <publicKey
+                            jcr:primaryType="nt:unstructured"
+                            sling:resourceType="granite/ui/components/coral/foundation/form/textarea"
+                            fieldLabel="Service public key"
+                            fieldDescription="Optional. Base64 SPKI key used to check the service's signed results."
+                            name="./publicKey"
+                            rows="{Long}3"/>
+                        <timeoutMs
+                            jcr:primaryType="nt:unstructured"
+                            sling:resourceType="granite/ui/components/coral/foundation/form/numberfield"
+                            fieldLabel="Timeout (ms)"
+                            min="{Long}100"
+                            name="./timeoutMs"
+                            value="{Long}5000"/>
+                        <timeoutMsHint
+                            jcr:primaryType="nt:unstructured"
+                            sling:resourceType="granite/ui/components/coral/foundation/form/hidden"
+                            name="./timeoutMs@TypeHint"
+                            value="Long"/>
+                    </items>
+                </service>
+                <lastModified
+                    jcr:primaryType="nt:unstructured"
+                    sling:resourceType="granite/ui/components/coral/foundation/form/hidden"
+                    name="./jcr:lastModified"/>
+                <lastModifiedBy
+                    jcr:primaryType="nt:unstructured"
+                    sling:resourceType="granite/ui/components/coral/foundation/form/hidden"
+                    name="./jcr:lastModifiedBy"/>
+            </items>
+        </column>
+    </items>
+</jcr:root>

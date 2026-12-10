@@ -93,7 +93,7 @@ public final class FieldVerificationRule {
         }
         return new FieldVerificationRule(name, fvm.get("jcr:title", name), field.getPath(), valueTypeOf(fvm),
             vm.get(VerificationConstants.PN_REQUIRED, Boolean.TRUE), verifier, claim,
-            vm.get(VerificationConstants.PN_SUBJECT, "subject"),
+            vm.get(VerificationConstants.PN_SUBJECT, String.class),
             vm.get(VerificationConstants.PN_REVIEW_ABOVE, Double.class));
     }
 
@@ -169,7 +169,7 @@ public final class FieldVerificationRule {
             m.put("verifierName", verifierName);
         }
         m.put("claim", claim);
-        m.put("subject", subject);
+        m.put("subject", getSubject());
         m.put("mode", "verifier-fills");
         m.put("agentWritable", false);
         m.put("userWritable", false);
@@ -210,7 +210,12 @@ public final class FieldVerificationRule {
     }
 
     public String getSubject() {
-        return subject;
+        return StringUtils.defaultIfBlank(subject, "subject");
+    }
+
+    /** @return true when the author set the subject on the field; otherwise the verifier's default applies */
+    public boolean isSubjectSet() {
+        return StringUtils.isNotBlank(subject);
     }
 
     @Nullable

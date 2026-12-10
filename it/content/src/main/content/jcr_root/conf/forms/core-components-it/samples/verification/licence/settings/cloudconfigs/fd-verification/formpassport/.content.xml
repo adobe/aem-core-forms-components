@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jcr:root xmlns:jcr="http://www.jcp.org/jcr/1.0" xmlns:cq="http://www.day.com/jcr/cq/1.0" xmlns:sling="http://sling.apache.org/jcr/sling/1.0"
+    jcr:primaryType="cq:Page">
+    <jcr:content
+        jcr:primaryType="cq:PageContent"
+        jcr:title="FormPassport mock wallet (OpenID4VP demo verifier)"
+        type="openid4vp"
+        displayName="Digital driving licence (wallet)"
+        issuer="https://mock-issuer.invalid"
+        issuerJwksUrl="http://localhost:8790/issuer/jwks.json"
+        vct="urn:formpassport:mock:driving_licence:1"
+        claims="[licenceNumber,licenceHolderName]"
+        claimPaths="[licenceNumber=document_number,licenceHolderName=family_name]"
+        walletUrl="http://localhost:8790"
+        audience="aem-forms-demo"
+        subjects="[self]"/>
+</jcr:root>

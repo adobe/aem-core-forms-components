@@ -407,14 +407,22 @@ public class FormContainerImpl extends AbstractContainerImpl implements FormCont
         }
         List<String> labels = new ArrayList<>();
         rules.forEach(r -> labels.add(r.getLabel()));
-        boolean verified = request != null && verificationService != null
-            && "approved".equals(request.getParameter("fdv"))
-            && rules.stream().allMatch(r -> {
-                Map<String, Object> f = verificationService.verifiedFields(request).get(r.getFieldName());
-                return f != null && "verified".equals(f.get("status"));
-            });
+        boolean approved = request != null && verificationService != null && "approved".equals(request.getParameter("fdv"));
+        Map<String, Map<String, Object>> attested = approved ? verificationService.verifiedFields(request) : null;
+        List<String> fieldNames = new ArrayList<>();
+        List<String> verifiedNames = new ArrayList<>();
+        for (FieldVerificationRule r : rules) {
+            fieldNames.add(r.getFieldName());
+            Map<String, Object> f = attested == null ? null : attested.get(r.getFieldName());
+            if (f != null && "verified".equals(f.get("status"))) {
+                verifiedNames.add(r.getFieldName());
+            }
+        }
+        boolean verified = approved && verifiedNames.size() == fieldNames.size();
         service.put("verifierName", verifierName);
         service.put("verifiedFieldLabels", String.join(", ", labels));
+        service.put("fieldNames", String.join(",", fieldNames));
+        service.put("verifiedFieldNames", String.join(",", verifiedNames));
         service.put("verified", verified);
         service.put("authorizeUrl", endpoint + "?op=authorize" + returnParam());
         service.put("receiptUrl", base + "." + VerificationConstants.SELECTOR_VERIFY + ".pdf?op=receipt");

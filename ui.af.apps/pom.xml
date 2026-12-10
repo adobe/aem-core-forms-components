@@ -96,11 +96,17 @@
                         <filter>
                             <root>/apps/core/fd/af-clientlibs</root>
                         </filter>
+                        <filter>
+                            <root>/apps/core/fd/cloudservices</root>
+                        </filter>
+                        <filter>
+                            <root>/apps/cq/core/content/nav/tools/cloudservices/fdverification</root>
+                        </filter>
                     </filters>
                     <validatorsSettings>
                         <jackrabbit-filter>
                             <options>
-                                <validRoots>/apps/core/fd,/apps/core/fd/components</validRoots>
+                                <validRoots>/apps/core/fd,/apps/core/fd/components,/apps/cq/core/content/nav/tools/cloudservices</validRoots>
                             </options>
                         </jackrabbit-filter>
                     </validatorsSettings>
@@ -379,6 +385,12 @@
                                         </filter>
                                         <filter>
                                             <root>/libs/core/fd/af-clientlibs</root>
+                                        </filter>
+                                        <filter>
+                                            <root>/libs/core/fd/cloudservices</root>
+                                        </filter>
+                                        <filter>
+                                            <root>/libs/cq/core/content/nav/tools/cloudservices/fdverification</root>
                                         </filter>
                                     </filters>
                                     <classifier>cloud</classifier>
