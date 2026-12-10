@@ -45,7 +45,11 @@ class VerificationConfigsDataSourceServletTest {
 
     @Test
     void listsConfigurationsVisibleToTheFormOnce() {
+        context.create().resource("/content/forms/af/demo/jcr:content", "cq:conf", "/conf/agent");
         context.create().resource("/content/forms/af/demo/jcr:content/guideContainer");
+        // Only reachable through the form's cq:conf (AEM Forms points sling:configRef elsewhere).
+        context.create().resource("/conf/agent/settings/cloudconfigs/fd-verification/formwallet/jcr:content",
+            "jcr:title", "Form wallet");
         Resource own = context.create().resource("/conf/demo/settings/cloudconfigs/fd-verification/wallet");
         context.create().resource(own.getPath() + "/jcr:content", "jcr:title", "Driving licence wallet");
         Resource global = context.create().resource("/conf/global/settings/cloudconfigs/fd-verification/wallet");
@@ -67,6 +71,7 @@ class VerificationConfigsDataSourceServletTest {
         List<String> options = new ArrayList<>();
         ((DataSource) request.getAttribute(DataSource.class.getName())).iterator()
             .forEachRemaining(r -> options.add(r.getValueMap().get("value", "") + "|" + r.getValueMap().get("text", "")));
-        assertEquals(Arrays.asList("|None", "wallet|Driving licence wallet (wallet)", "acme|Acme Health (acme)"), options);
+        assertEquals(Arrays.asList("|None", "wallet|Driving licence wallet (wallet)", "acme|Acme Health (acme)",
+            "formwallet|Form wallet (formwallet)"), options);
     }
 }

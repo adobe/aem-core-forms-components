@@ -110,6 +110,26 @@ public class VerifierRegistry {
         return cloud != null ? cloud : verifiers.get(id);
     }
 
+    /**
+     * AEM Forms points {@code sling:configRef} of a form at its own {@code /conf/forms/...} folder, so the configuration
+     * container chosen in the form properties ({@code cq:conf}) is not part of context-aware resolution. Returns that
+     * container so configurations stored there are found too.
+     */
+    @Nullable
+    static String formConfContainer(@Nullable Resource context) {
+        for (Resource r = context; r != null; r = r.getParent()) {
+            String conf = r.getValueMap().get("cq:conf", String.class);
+            if (StringUtils.isBlank(conf)) {
+                Resource content = r.getChild("jcr:content");
+                conf = content == null ? null : content.getValueMap().get("cq:conf", String.class);
+            }
+            if (StringUtils.startsWith(conf, "/conf/")) {
+                return StringUtils.removeEnd(conf, "/");
+            }
+        }
+        return null;
+    }
+
     @Nullable
     private FieldVerifier fromCloudConfig(@NotNull Resource context, @NotNull String id) {
         ConfigurationResourceResolver resolver = configResolver;
@@ -118,6 +138,12 @@ public class VerifierRegistry {
         }
         Resource config = resolver.getResource(context, VerificationConstants.CLOUDCONFIG_BUCKET,
             VerificationConstants.CLOUDCONFIG_PREFIX + id);
+        if (config == null) {
+            String conf = formConfContainer(context);
+            config = conf == null ? null
+                : context.getResourceResolver().getResource(conf + "/" + VerificationConstants.CLOUDCONFIG_BUCKET + "/"
+                    + VerificationConstants.CLOUDCONFIG_PREFIX + id);
+        }
         Resource content = config == null ? null : config.getChild("jcr:content");
         if (content == null) {
             return null;

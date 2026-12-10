@@ -16,7 +16,6 @@
 package com.adobe.cq.forms.core.components.internal.verification;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -81,8 +80,15 @@ public class VerificationConfigsDataSourceServlet extends SlingSafeMethodsServle
         ConfigurationResourceResolver caResolver = configResolver;
         Set<String> seen = new LinkedHashSet<>();
         if (context != null && caResolver != null) {
-            Collection<Resource> configs = caResolver.getResourceCollection(context, VerificationConstants.CLOUDCONFIG_BUCKET,
-                StringUtils.removeEnd(VerificationConstants.CLOUDCONFIG_PREFIX, "/"));
+            List<Resource> configs = new ArrayList<>(caResolver.getResourceCollection(context,
+                VerificationConstants.CLOUDCONFIG_BUCKET, StringUtils.removeEnd(VerificationConstants.CLOUDCONFIG_PREFIX, "/")));
+            String conf = VerifierRegistry.formConfContainer(context);
+            Resource bucket = conf == null ? null
+                : resolver.getResource(conf + "/" + VerificationConstants.CLOUDCONFIG_BUCKET + "/"
+                    + StringUtils.removeEnd(VerificationConstants.CLOUDCONFIG_PREFIX, "/"));
+            if (bucket != null) {
+                bucket.getChildren().forEach(configs::add);
+            }
             for (Resource config : configs) {
                 Resource content = config.getChild(JcrConstants.JCR_CONTENT);
                 if (content == null || !seen.add(config.getName())) {

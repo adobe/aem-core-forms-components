@@ -165,7 +165,11 @@ public class OpenId4VpFieldVerifier implements FieldVerifier {
         for (String c : list(props.get("claims"))) {
             paths.put(c, Collections.singletonList(c));
         }
-        for (String mapping : list(props.get("claimPaths"))) {
+        List<String> mappings = new ArrayList<>();
+        for (String entry : list(props.get("claimPaths"))) {
+            mappings.addAll(Arrays.asList(entry.split(",")));
+        }
+        for (String mapping : mappings) {
             String claim = StringUtils.substringBefore(mapping, "=").trim();
             String path = StringUtils.substringAfter(mapping, "=").trim();
             if (!claim.isEmpty() && !path.isEmpty()) {
