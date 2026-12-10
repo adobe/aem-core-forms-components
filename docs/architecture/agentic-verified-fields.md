@@ -96,6 +96,13 @@ Demo: `cd forms-passport/mockwallet && npm start` (port 8790, prints the PIN), t
 `/content/forms/af/core-components-it/samples/verification/licence.html` and fill **Driving licence number** and
 **Surname on licence** from the wallet (`KA01 20110012345`, mock issuer `https://mock-issuer.invalid`).
 
+Cross-device (QR): the consent page also shows a QR code (rendered as SVG with the ZXing classes AEM exports from
+`cq-wcm-mobile-qrcode`, imported optionally; no QR if they are missing). It encodes the `walletUrl` authorize link, or
+the `openid4vp://` URI when no `walletUrl` is set. To scan with a phone, set `walletUrl` to the laptop's LAN address
+(e.g. `http://192.168.1.5:8790`) and keep the phone on the same Wi-Fi. The mock wallet fetches the request and posts the
+response itself, so AEM can stay on `localhost`. The phone asks for the PIN, and the desktop page redirects once it
+polls `op=state`.
+
 ## Authoring UI
 
 - **Tools → Cloud Services → Form Field Verification** (`/mnt/overlay/core/fd/cloudservices/fdverification.html/conf`)

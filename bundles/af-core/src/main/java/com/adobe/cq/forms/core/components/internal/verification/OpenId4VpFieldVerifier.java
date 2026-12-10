@@ -530,6 +530,8 @@ public class OpenId4VpFieldVerifier implements FieldVerifier {
             items.append("<li>").append(html(StringUtils.defaultString(c.get("label"), c.get("claim")))).append("</li>");
         }
         String walletLink = StringUtils.isBlank(v.walletUrl) ? null : v.walletUrl + "/authorize?" + query;
+        // Cross-device: the phone opens the web wallet link when one is configured, otherwise the openid4vp:// URI.
+        String qr = QrSvg.svg(walletLink != null ? walletLink : "openid4vp://?" + query);
         return "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
             + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Verify with your wallet</title>"
             + "<style>body{font-family:system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 16px;line-height:1.5}"
@@ -539,6 +541,7 @@ public class OpenId4VpFieldVerifier implements FieldVerifier {
             + "<p><strong>" + html(t.title) + "</strong> asks " + html(v.displayName)
             + " to confirm these details from your digital credential:</p><ul>" + items + "</ul>"
             + (walletLink == null ? "" : "<p><a class=\"btn\" href=\"" + html(walletLink) + "\">Open wallet</a></p>")
+            + (qr == null ? "" : "<p class=\"muted\">Or scan with your phone:</p><p id=\"qr\">" + qr + "</p>")
             + "<p class=\"muted\">Using a wallet app on your phone? Open this link there:</p>"
             + "<p><code>" + html("openid4vp://?" + query) + "</code></p>"
             + "<p id=\"st\" class=\"muted\" role=\"status\">Waiting for your wallet&hellip;</p>"

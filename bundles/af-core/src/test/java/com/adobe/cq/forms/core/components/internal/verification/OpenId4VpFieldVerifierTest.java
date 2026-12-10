@@ -99,6 +99,7 @@ public class OpenId4VpFieldVerifierTest {
         assertTrue(consent.startsWith("http://localhost:4504" + OpenId4VpFieldVerifier.ENDPOINT_PATH + "?op=consent&tx="));
         String tx = consent.substring(consent.indexOf("tx=") + 3);
         assertTrue(OpenId4VpFieldVerifier.consentPage(tx).contains("http://localhost:8790/authorize?client_id="));
+        assertTrue(OpenId4VpFieldVerifier.consentPage(tx).contains("<svg"), "QR code for cross-device scanning");
 
         JsonNode req = requestObject(tx);
         assertEquals("redirect_uri:" + req.path("response_uri").asText(), req.path("client_id").asText());
