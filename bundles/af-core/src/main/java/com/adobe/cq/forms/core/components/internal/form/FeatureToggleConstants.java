@@ -116,4 +116,13 @@ public final class FeatureToggleConstants {
      * System property: same name ({@code FT_FORMS-26424}); set to {@code "true"} to enable.
      */
     public static final String FT_NGDM_IMAGE_PICKER = "FT_FORMS-26424";
+
+    /**
+     * Hackathon / demo: agent-verified fields. When enabled, fields with a {@code fd:verification} child export
+     * {@code properties["fd:verification"]} and are read-only, the form exports {@code fd:verificationService}, and the
+     * verification servlets and submit guard are active. Placeholder id, not a product toggle.
+     * <p>
+     * System property: same name; set to {@code "true"} to enable.
+     */
+    public static final String FT_AGENT_VERIFIED_FIELDS = "FT_FORMS-AGENT-VERIFIED-FIELDS";
 }

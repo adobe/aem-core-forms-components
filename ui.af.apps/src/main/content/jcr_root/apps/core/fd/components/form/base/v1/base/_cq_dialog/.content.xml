@@ -808,6 +808,44 @@
                                 jcr:primaryType="nt:unstructured"
                                 sling:resourceType="/libs/fd/af/dor/rendercondition/tabCore"/>
                     </dor>
+                    <verification
+                            jcr:primaryType="nt:unstructured"
+                            jcr:title="Verification"
+                            sling:resourceType="granite/ui/components/coral/foundation/container"
+                            margin="{Boolean}true">
+                        <items jcr:primaryType="nt:unstructured">
+                            <enabled
+                                    jcr:primaryType="nt:unstructured"
+                                    sling:resourceType="granite/ui/components/coral/foundation/form/checkbox"
+                                    name="./fd:verification/enabled"
+                                    text="Requires verification"
+                                    fieldDescription="Only the form's verifier can fill this field, after the person signs in there. People and AI assistants cannot type it. Set the verifier on the form container (Verification configuration)."
+                                    uncheckedValue="{Boolean}false"
+                                    value="{Boolean}true"/>
+                            <enabledTypeHint
+                                    jcr:primaryType="nt:unstructured"
+                                    sling:resourceType="granite/ui/components/coral/foundation/form/hidden"
+                                    name="./fd:verification/enabled@TypeHint"
+                                    value="Boolean"/>
+                            <claim
+                                    jcr:primaryType="nt:unstructured"
+                                    sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
+                                    name="./fd:verification/claim"
+                                    fieldLabel="Verified attribute"
+                                    fieldDescription="Attribute the verifier returns for this field, for example birthDate, policyNumber or billedAmount."/>
+                            <subject
+                                    jcr:primaryType="nt:unstructured"
+                                    sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
+                                    name="./fd:verification/subject"
+                                    fieldLabel="About whom"
+                                    emptyText="self"
+                                    fieldDescription="Whose record the value comes from, for example self or patient."/>
+                        </items>
+                        <granite:rendercondition
+                                jcr:primaryType="nt:unstructured"
+                                sling:resourceType="granite/ui/components/renderconditions/featuretoggle"
+                                toggleName="FT_FORMS-AGENT-VERIFIED-FIELDS"/>
+                    </verification>
                     <styletab
                         jcr:primaryType="nt:unstructured"
                         sling:resourceType="granite/ui/components/coral/foundation/include"

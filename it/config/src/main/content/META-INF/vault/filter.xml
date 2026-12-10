@@ -6,4 +6,6 @@
     <filter root="/apps/system/config/org.apache.felix.http.cfg.json"/>
     <filter root="/apps/system/config/com.adobe.granite.webvitals.impl.WebVitalsTransformerFactory.cfg.json"/>
     <filter root="/apps/system/config/org.apache.sling.serviceusermapping.impl.ServiceUserMapperImpl.amended~headlessreplication.cfg.json"/>
+    <filter root="/apps/system/config/com.adobe.granite.toggle.monitor.systemproperty~agentverifiedfields.cfg.json"/>
+    <filter root="/apps/system/config/com.adobe.cq.forms.core.components.internal.verification.HttpFieldVerifier~acme.cfg.json"/>
 </workspaceFilter>

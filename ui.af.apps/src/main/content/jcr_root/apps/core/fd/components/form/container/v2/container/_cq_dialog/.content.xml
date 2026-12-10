@@ -105,6 +105,17 @@
                                           sling:resourceType="granite/ui/components/renderconditions/featuretoggle"
                                           toggleName="FT_FORMS-28233"/>
                                     </webMcpEnabled>
+                                    <verificationConfig
+                                      jcr:primaryType="nt:unstructured"
+                                      sling:resourceType="granite/ui/components/coral/foundation/form/textfield"
+                                      name="./fd:verificationConfig"
+                                      fieldLabel="Verification configuration"
+                                      fieldDescription="Name of the verifier cloud configuration (conf/&lt;site&gt;/settings/cloudconfigs/fd-verification/&lt;name&gt;) used by fields that require verification.">
+                                        <granite:rendercondition
+                                          jcr:primaryType="nt:unstructured"
+                                          sling:resourceType="granite/ui/components/renderconditions/featuretoggle"
+                                          toggleName="FT_FORMS-AGENT-VERIFIED-FIELDS"/>
+                                    </verificationConfig>
                                     <fieldType
                                             jcr:primaryType="nt:unstructured"
                                             sling:resourceType="granite/ui/components/coral/foundation/form/select"

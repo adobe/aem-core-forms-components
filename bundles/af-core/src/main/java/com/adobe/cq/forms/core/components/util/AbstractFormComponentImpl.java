@@ -57,6 +57,8 @@ import com.adobe.cq.forms.core.components.internal.datalayer.ComponentDataImpl;
 import com.adobe.cq.forms.core.components.internal.form.FeatureToggleConstants;
 import com.adobe.cq.forms.core.components.internal.form.FormConstants;
 import com.adobe.cq.forms.core.components.internal.form.ReservedProperties;
+import com.adobe.cq.forms.core.components.internal.verification.FieldVerificationRule;
+import com.adobe.cq.forms.core.components.internal.verification.VerificationConstants;
 import com.adobe.cq.forms.core.components.models.form.BaseConstraint;
 import com.adobe.cq.forms.core.components.models.form.FieldType;
 import com.adobe.cq.forms.core.components.models.form.FormComponent;
@@ -338,6 +340,12 @@ public class AbstractFormComponentImpl extends AbstractComponentImpl implements 
         }
         if (!getDorProperties().isEmpty()) {
             properties.put(CUSTOM_DOR_PROPERTY_WRAPPER, getDorProperties());
+        }
+        if (isToggleEnabled(FeatureToggleConstants.FT_AGENT_VERIFIED_FIELDS)) {
+            FieldVerificationRule verificationRule = FieldVerificationRule.fromResource(resource);
+            if (verificationRule != null) {
+                properties.put(VerificationConstants.FD_VERIFICATION, verificationRule.toExportMap(null));
+            }
         }
         Map<String, Object> annotations = getCqAnnotations();
         if (annotations != null) {

@@ -43,6 +43,7 @@
       data-cmp-path="${resource.path}"
       data-cmp-hamburger-menu-enabled="${container.isHamburgerMenuEnabled ? 'true' : 'false'}"
       data-cmp-schema-type="${container.schemaType}"
+      data-cmp-verification-endpoint="${container.properties['fd:verificationService'].endpoint}"
       class="cmp-adaptiveform-container cmp-container ${wcmmode.edit ? 'cmp-adaptiveform-container--edit' : ''}"
       data-cmp-custom-functions-module-url="${configurationProvider.customFunctionModuleUrl}"
       dir="${container.languageDirection}"
@@ -54,6 +55,21 @@
     <input type="hidden" name=":formstart" value="${resource.path}"/>
     <input type="hidden" name="_charset_" value="utf-8"/>
     <input data-sly-test="${container.redirectUrl}" type="hidden" name=":redirect" value="${container.redirectUrl}"/>
+    <sly data-sly-set.fdv="${container.properties['fd:verificationService']}"/>
+    <div data-sly-test="${fdv && fdv.verified && !wcmmode.edit}" class="cmp-adaptiveform-container__verification"
+         role="note" data-cmp-verification-status="verified" data-cmp-verifier="${fdv.verifierName}"
+         style="margin:0 0 16px;padding:10px 14px;border:1px solid #8fcf9f;border-radius:8px;background:#eefaf1;font-size:14px">
+        &#10003; ${fdv.verifiedFieldLabels} verified by ${fdv.verifierName}. These fields are locked.
+    </div>
+    <div data-sly-test="${fdv && !fdv.verified && !wcmmode.edit}" class="cmp-adaptiveform-container__verification"
+         role="note" data-cmp-verification-status="unverified" data-cmp-verifier="${fdv.verifierName}"
+         style="margin:0 0 16px;padding:10px 14px;border:1px solid #d6d6d6;border-radius:8px;background:#fafafa;font-size:14px">
+        <strong>Start here:</strong> ${fdv.verifiedFieldLabels} are filled only by ${fdv.verifierName}.
+        Typed or pasted values for these fields are rejected at submit, even by assistants.
+        <a href="${fdv.authorizeUrl}" class="cmp-adaptiveform-container__verification-link" style="font-weight:600">Fill with ${fdv.verifierName}</a>
+        &mdash; the person signs in at ${fdv.verifierName} and approves; the form then returns with these fields filled and locked.
+        Fill the other fields after that.
+    </div>
     <div data-sly-test="${container.isHamburgerMenuEnabled && !wcmmode.edit}" class="cmp-adaptiveform-container__hamburger-menu">
         <div class="cmp-adaptiveform-container__hamburger-menu-top">
             <div role="navigation" aria-label="Toggle menu" class="cmp-adaptiveform-container__hamburger-menu-icon-container">

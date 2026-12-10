@@ -1,0 +1,94 @@
+# Agent-verified fields (POC)
+
+> Hackathon proof of concept. Gated by feature toggle `FT_FORMS-AGENT-VERIFIED-FIELDS`; nothing changes when it is off.
+
+## Problem
+
+A personal AI agent filling a form draws on many sources (email, chat, old documents), so it can put a wrong value into a
+field that matters (date of birth, policy number, claim amount). The form cannot tell. For fields marked as *must-verify*,
+the value must come from a trusted verifier that holds the real record, not from the agent.
+
+## How it works
+
+1. **Author marks a field** (field dialog, *Verification* tab) with an `fd:verification` child node, and picks the
+   verifier on the form container (`fd:verificationConfig` → cloud config under
+   `/conf/<site>/settings/cloudconfigs/fd-verification/<name>`; OSGi `HttpFieldVerifier` configs are the fallback):
+
+   ```xml
+   <fd:verification jcr:primaryType="nt:unstructured"
+       required="{Boolean}true" claim="birthDate" subject="patient" reviewAbove="{Long}100000"/>
+   ```
+
+2. **What the agent sees** (toggle on). No frontend JS is involved; everything is server-rendered:
+   - field: `properties["fd:verification"]` in the form JSON, and the field is forced `readOnly`.
+   - form: `properties["fd:verificationService"]` (endpoint, verifier name, labels, `authorizeUrl`, `receiptUrl`).
+   - HTML: a notice at the top of the form, "*<fields>* can only be filled by *<verifier>* after you sign in there",
+     with a **Fill with *<verifier>*** link (`.cmp-adaptiveform-container__verification`, `data-cmp-verification-status`).
+
+3. **Sign-in by redirect** (how real "Sign in with X" flows work):
+   - `GET <container>.fdverify.json?op=authorize&return=<page>` starts a challenge, sets the HttpOnly
+     `fdv-binding` cookie (30 min) and redirects to the verifier's consent page.
+   - The person signs in to the verifier and approves. The verifier redirects back with `?fdv=approved`, only to
+     origins in `VERIFIER_RETURN_ORIGINS` (default `http://localhost:4502`).
+   - On that render the server fills the verified fields from the evidence bound to the cookie
+     (`AbstractFieldImpl.getDefault`). The `fdv` query parameter keeps these personal pages out of dispatcher caches.
+   - The agent fills the remaining fields and submits normally. It never handles the verified values.
+
+4. **Server is the authority** (`bundles/af-core/.../internal/verification/`):
+   - `VerificationServlet` (`fdverify` selector): GET `authorize`, `status`, `receipt` (`.pdf`/`.json`), `keys`,
+     `verifiers`; POST `start`, `decide`, `verify-manifest`.
+   - `VerificationService`: matches submitted values to signed, single-use, time-limited evidence.
+   - `SubmitGateFilter`: blocks submits to `/adobe/forms/af/submit/*` that lack valid evidence (HTTP 409:
+     `VERIFICATION_REQUIRED`, `VALUE_CHANGED_AFTER_VERIFICATION`, `REPLAY_DETECTED`).
+     The 409 body uses the runtime's `SSV_VALIDATION_ERROR` format, so a form with the default submit error handler
+     (`submitError="[defaultSubmitErrorHandler(...)]"`) shows the reasons and the "Fill with …" instruction.
+     It is an OSGi HTTP Whiteboard filter on the `com.adobe.aem.adobeapi` context, because the product
+     submit servlet is a whiteboard servlet and Sling filters never see it.
+   - Decision: `submitted` | `ask_user` | `human_review` | `blocked`, plus a signed (ES256) Submission Evidence Manifest.
+
+5. **Receipt**: `<container>.fdverify.pdf?op=receipt` (linked from the thank-you message) is a PDF listing each
+   field's value and source (*verified by …*, *calculated*, *default*, *entered*, *left empty*), the refused
+   submit attempts, the signed token and the public key. Only the browser holding the binding cookie can download it.
+
+## Demo runbook
+
+1. Start the mock verifier: `cd it/mock-verifier && npm start` (port 4100, synthetic data, login `aarav` / `demo1234`).
+2. Enable the toggle. Either:
+   - deploy `it/config` (adds it to `DynamicToggleProviderImpl` plus a system-property monitor), or
+   - start AEM with `-DFT_FORMS-AGENT-VERIFIED-FIELDS=true`.
+3. Deploy `bundles/af-core`, `ui.frontend` + `ui.af.apps`, and the demo form + `/conf` from `it/content`.
+   On an already-running local AEM, prefer installing only the new configs and the demo form via Package Manager:
+   redeploying all of `it/config` re-applies `org.apache.felix.http.cfg.json`, which can take Jetty down until restart.
+4. Open `/content/forms/af/core-components-it/samples/verification/claim.html`.
+5. Flow: the agent (or person) clicks **Fill with Acme Health Records**, the person signs in and picks the patient,
+   the form returns with the verified fields filled and locked, the agent fills the rest and submits, then downloads the receipt.
+   Show also:
+   - value changed after verification → submit blocked (409), counted on the receipt;
+   - same submission replayed → `REPLAY_DETECTED`; submit without sign-in → `VERIFICATION_REQUIRED`;
+   - amount above 100000 → `human_review`.
+
+Demo data (fictional): Suresh Mehta (parent), DOB 1958-03-14, policy HLT-5678-2026, bill 4200 at City Care Hospital.
+
+## Known POC limits
+
+- Challenges, evidence and receipts are kept in memory (single node); production needs a shared store.
+- The `/conf` lookup uses the request's resolver; on publish it needs a service user.
+- The dispatcher must allow `GET *.fdverify.json?op=authorize` and `*.fdverify.pdf?op=receipt`.
+
+## Tests
+
+- Java: `mvn test -Dtest=VerificationServiceTest -Djacoco.skip=true` (in `bundles/af-core`)
+- Mock verifier: `npm test` (in `it/mock-verifier`)
+
+## Public demo over ngrok (one free domain)
+
+`it/mock-verifier/tunnel-proxy.js` serves AEM and the verifier on one port (`/approve/*`, `/login/*` → verifier, rest → AEM), so a single ngrok domain is enough.
+
+```bash
+D=https://<your>.ngrok-free.dev
+VERIFIER_PUBLIC_URL=$D VERIFIER_RETURN_ORIGINS="http://localhost:4502,$D" node it/mock-verifier/verifier.js
+node it/mock-verifier/tunnel-proxy.js     # :4600, sets X-Forwarded-Proto=https
+ngrok http 4600
+```
+
+Set `publicUrl=$D` on the cloud config (`/conf/.../fd-verification/acme/jcr:content`) and the `HttpFieldVerifier~acme` OSGi config; `baseUrl` stays `http://localhost:4100` (server-to-server). The authorize servlet honours `X-Forwarded-Proto` when building the return URL.

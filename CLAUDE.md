@@ -11,6 +11,8 @@ AEM Core Forms Components — Adaptive Forms v2 component library.
   Deep dive into the form initialization pipeline, repeatable container/InstanceManager mechanics, FT_FORMS-24358 items-array export, common crash signatures, and debugging checklist.
 - **Component versioning**: [`docs/architecture/component-versioning.md`](docs/architecture/component-versioning.md)
   When a change needs a new component version (`v1` → `v2`) vs. a fix-in-place, and the full checklist of what to update when bumping a version (clientlib self-containment, `_cq_dialog`/`_cq_styleConfig` inheritance, `pom.xml`, runtime clientlib embed lists, etc.).
+- **Agent-verified fields (POC)**: [`docs/architecture/agentic-verified-fields.md`](docs/architecture/agentic-verified-fields.md)
+  Must-verify fields filled only by a trusted verifier when an AI agent fills the form; toggle `FT_FORMS-AGENT-VERIFIED-FIELDS`, demo runbook.
 
 ### E2E Testing
 - **Feature Toggle Tests**: [`docs/e2e-testing/feature-toggles.md`](docs/e2e-testing/feature-toggles.md)

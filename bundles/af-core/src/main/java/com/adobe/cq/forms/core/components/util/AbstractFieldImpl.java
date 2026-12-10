@@ -22,13 +22,17 @@ import java.util.Date;
 import org.apache.sling.api.resource.Resource;
 import org.apache.sling.models.annotations.Default;
 import org.apache.sling.models.annotations.injectorspecific.InjectionStrategy;
+import org.apache.sling.models.annotations.injectorspecific.OSGiService;
 import org.apache.sling.models.annotations.injectorspecific.SlingObject;
 import org.apache.sling.models.annotations.injectorspecific.ValueMapValue;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.adobe.cq.forms.core.components.internal.form.FeatureToggleConstants;
 import com.adobe.cq.forms.core.components.internal.form.ReservedProperties;
+import com.adobe.cq.forms.core.components.internal.verification.FieldVerificationRule;
+import com.adobe.cq.forms.core.components.internal.verification.VerificationService;
 import com.adobe.cq.forms.core.components.models.form.Field;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -174,12 +178,44 @@ public abstract class AbstractFieldImpl extends AbstractBaseImpl implements Fiel
     @Override
     @Nullable
     public Boolean isReadOnly() {
+        if (isVerifierOnly()) {
+            return Boolean.TRUE;
+        }
         return readOnly != null ? readOnly : Boolean.FALSE;
     }
 
     @JsonProperty("readOnly")
     public Boolean getReadOnlyIfPresent() {
+        if (isVerifierOnly()) {
+            return Boolean.TRUE;
+        }
         return readOnly;
+    }
+
+    /**
+     * After the redirect back from the verifier ({@code ?fdv=approved}), the value the verifier attested for this
+     * browser (found through its HttpOnly binding cookie). The query parameter keeps these personalised pages out of
+     * dispatcher caches.
+     */
+    @Nullable
+    private Object verifiedValue() {
+        if (request == null || verificationService == null || !"approved".equals(request.getParameter("fdv"))
+            || !isVerifierOnly()) {
+            return null;
+        }
+        java.util.Map<String, Object> f = verificationService.verifiedFields(request).get(getName());
+        return f != null && "verified".equals(f.get("status")) ? f.get("value") : null;
+    }
+
+    /**
+     * Fields that require verification can only be set by the trusted verifier, so they are always read-only.
+     */
+    private boolean isVerifierOnly() {
+        if (!ComponentUtils.isToggleEnabled(FeatureToggleConstants.FT_AGENT_VERIFIED_FIELDS)) {
+            return false;
+        }
+        FieldVerificationRule rule = FieldVerificationRule.fromResource(resource);
+        return rule != null && rule.isRequired();
     }
 
     @Override
@@ -193,8 +229,15 @@ public abstract class AbstractFieldImpl extends AbstractBaseImpl implements Fiel
         return required;
     }
 
+    @OSGiService(injectionStrategy = InjectionStrategy.OPTIONAL)
+    private VerificationService verificationService;
+
     @Override
     public Object[] getDefault() {
+        Object verified = verifiedValue();
+        if (verified != null) {
+            return new Object[] { verified };
+        }
         if (defaultValue != null) {
             return Arrays.stream(defaultValue)
                 .map(p -> {

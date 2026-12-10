@@ -1,0 +1,12 @@
+{
+  "id": "acme-health-records",
+  "displayName": "Acme Health Records (demo)",
+  "issuer": "acme-health-records",
+  "baseUrl": "http://localhost:4100",
+  "publicUrl": "http://localhost:4100",
+  "clientSecret": "demo-client-secret",
+  "audience": "aem-forms-demo",
+  "claims": ["birthDate", "policyNumber", "billedAmount"],
+  "subjects": ["self", "patient"],
+  "timeoutMs": 5000
+}

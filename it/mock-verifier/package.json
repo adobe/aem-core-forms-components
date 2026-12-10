@@ -1,0 +1,13 @@
+{
+  "name": "aem-forms-mock-verifier",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Demo-only mock verifier for agent-verified Adaptive Form fields",
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": {
+    "start": "node verifier.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": { "node": ">=18" }
+}

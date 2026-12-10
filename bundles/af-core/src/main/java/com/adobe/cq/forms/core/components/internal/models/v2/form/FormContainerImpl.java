@@ -15,6 +15,7 @@
  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 package com.adobe.cq.forms.core.components.internal.models.v2.form;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -52,6 +53,9 @@ import com.adobe.cq.forms.core.components.internal.form.FeatureToggleConstants;
 import com.adobe.cq.forms.core.components.internal.form.FormConstants;
 import com.adobe.cq.forms.core.components.internal.form.ReservedProperties;
 import com.adobe.cq.forms.core.components.internal.models.v1.form.FormMetaDataImpl;
+import com.adobe.cq.forms.core.components.internal.verification.FieldVerificationRule;
+import com.adobe.cq.forms.core.components.internal.verification.VerificationConstants;
+import com.adobe.cq.forms.core.components.internal.verification.VerificationService;
 import com.adobe.cq.forms.core.components.models.form.AutoSaveConfiguration;
 import com.adobe.cq.forms.core.components.models.form.Container;
 import com.adobe.cq.forms.core.components.models.form.FieldType;
@@ -105,6 +109,9 @@ public class FormContainerImpl extends AbstractContainerImpl implements FormCont
 
     @OSGiService(injectionStrategy = InjectionStrategy.OPTIONAL)
     private HttpClientBuilderFactory clientBuilderFactory;
+
+    @OSGiService(injectionStrategy = InjectionStrategy.OPTIONAL)
+    private VerificationService verificationService;
 
     private static final String DRAFT_PREFILL_SERVICE = "service://FP/draft/";
 
@@ -385,6 +392,55 @@ public class FormContainerImpl extends AbstractContainerImpl implements FormCont
         }
     }
 
+    private void addVerificationServiceProperties(Map<String, Object> properties) {
+        String base = getContextPath() + resource.getPath();
+        Map<String, Object> service = new LinkedHashMap<>();
+        String endpoint = base + "." + VerificationConstants.SELECTOR_VERIFY + ".json";
+        service.put("endpoint", endpoint);
+        List<FieldVerificationRule> rules = FieldVerificationRule.collect(resource);
+        String verifierName = "the verifier";
+        if (verificationService != null) {
+            List<Map<String, Object>> verifiers = verificationService.describeVerifiers(resource);
+            if (!verifiers.isEmpty() && verifiers.get(0).get("name") != null) {
+                verifierName = String.valueOf(verifiers.get(0).get("name"));
+            }
+        }
+        List<String> labels = new ArrayList<>();
+        rules.forEach(r -> labels.add(r.getLabel()));
+        boolean verified = request != null && verificationService != null
+            && "approved".equals(request.getParameter("fdv"))
+            && rules.stream().allMatch(r -> {
+                Map<String, Object> f = verificationService.verifiedFields(request).get(r.getFieldName());
+                return f != null && "verified".equals(f.get("status"));
+            });
+        service.put("verifierName", verifierName);
+        service.put("verifiedFieldLabels", String.join(", ", labels));
+        service.put("verified", verified);
+        service.put("authorizeUrl", endpoint + "?op=authorize" + returnParam());
+        service.put("receiptUrl", base + "." + VerificationConstants.SELECTOR_VERIFY + ".pdf?op=receipt");
+        service.put("bindingHeader", "X-FD-Verify-Binding");
+        service.put("submitMetadataKey", VerificationConstants.SUBMIT_METADATA_KEY);
+        service.put("evidenceTtlSeconds", VerificationConstants.EVIDENCE_TTL_MS / 1000);
+        service.put("enforcement", "server");
+        properties.put(VerificationConstants.FD_VERIFICATION_SERVICE, service);
+    }
+
+    /** Current page path (without the fdv marker) so the verifier sends the browser back here. */
+    private String returnParam() {
+        if (request == null) {
+            return "";
+        }
+        String query = request.getQueryString() == null ? ""
+            : java.util.Arrays.stream(request.getQueryString().split("&"))
+                .filter(p -> !p.startsWith("fdv=")).collect(java.util.stream.Collectors.joining("&"));
+        String ret = request.getRequestURI() + (query.isEmpty() ? "" : "?" + query);
+        try {
+            return "&return=" + java.net.URLEncoder.encode(ret, "UTF-8");
+        } catch (java.io.UnsupportedEncodingException e) {
+            return "";
+        }
+    }
+
     @Override
     public String getLanguageDirection() {
         return GuideUtils.getLanguageDirection(getLang());
@@ -429,6 +485,10 @@ public class FormContainerImpl extends AbstractContainerImpl implements FormCont
             }
         }
         properties.put(FD_ROLE_ATTRIBUTE, getRoleAttribute());
+        if (ComponentUtils.isToggleEnabled(FeatureToggleConstants.FT_AGENT_VERIFIED_FIELDS)
+            && !FieldVerificationRule.collect(resource).isEmpty()) {
+            addVerificationServiceProperties(properties);
+        }
         // A value set on the node always takes precedence and is emitted regardless of the system-level
         // toggle/provider state above (consistent with how other node-level custom properties win). When the
         // toggle is disabled the default above is absent, so this simply sets the node-authored value.

@@ -1,0 +1,29 @@
+{
+  "_note": "Synthetic, fictional data for the demo. Not real people.",
+  "account": { "id": "acct-1001", "holderName": "Aarav Mehta", "username": "aarav", "password": "demo1234" },
+  "people": [
+    {
+      "id": "m-1001",
+      "name": "Aarav Mehta",
+      "relation": "self",
+      "birthDate": "1990-06-02",
+      "policyNumber": "HLT-5678-2026",
+      "bills": []
+    },
+    {
+      "id": "m-1002",
+      "name": "Suresh Mehta",
+      "relation": "parent",
+      "birthDate": "1958-03-14",
+      "policyNumber": "HLT-5678-2026",
+      "bills": [
+        { "hospital": "City Care Hospital", "admissionDate": "2026-11-20", "billedAmount": 4200 }
+      ]
+    }
+  ],
+  "claims": {
+    "birthDate": { "label": "Date of birth", "type": "date" },
+    "policyNumber": { "label": "Policy number", "type": "string" },
+    "billedAmount": { "label": "Hospital billed amount (latest admission)", "type": "number" }
+  }
+}
