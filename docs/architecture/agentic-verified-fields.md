@@ -19,11 +19,15 @@ the value must come from a trusted verifier that holds the real record, not from
        required="{Boolean}true" claim="birthDate" subject="patient" reviewAbove="{Long}100000"/>
    ```
 
-2. **What the agent sees** (toggle on). No frontend JS is involved; everything is server-rendered:
+2. **What the agent sees** (toggle on). Server-rendered, plus a small inline script for the buttons:
    - field: `properties["fd:verification"]` in the form JSON, and the field is forced `readOnly`.
-   - form: `properties["fd:verificationService"]` (endpoint, verifier name, labels, `authorizeUrl`, `receiptUrl`).
-   - HTML: a notice at the top of the form, "*<fields>* can only be filled by *<verifier>* after you sign in there",
-     with a **Fill with *<verifier>*** link (`.cmp-adaptiveform-container__verification`, `data-cmp-verification-status`).
+   - form: `properties["fd:verificationService"]` (endpoint, verifier name, labels, `fieldNames`, `verifiedFieldNames`,
+     `authorizeUrl`, `receiptUrl`).
+   - HTML: a visually hidden note (`.cmp-adaptiveform-container__verification`, `data-cmp-verification-status`) with a
+     **Fill with *<verifier>*** link for agents and screen readers, and a **Verify with *<verifier>*** button under each
+     verified field (`container/v2/container/verification.html`). Any button starts one approval that fills all of them;
+     afterwards each field shows "✓ Verified by …". Values typed elsewhere are kept in `sessionStorage` across the
+     redirect and restored on return.
 
 3. **Sign-in by redirect** (how real "Sign in with X" flows work):
    - `GET <container>.fdverify.json?op=authorize&return=<page>` starts a challenge, sets the HttpOnly
