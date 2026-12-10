@@ -209,10 +209,26 @@ public class VerifierRegistry {
         if (!v.getClaims().contains(rule.getClaim())) {
             return "Verifier '" + v.getId() + "' cannot attest claim '" + rule.getClaim() + "'";
         }
-        if (!v.getSubjects().isEmpty() && !v.getSubjects().contains(rule.getSubject())) {
-            return "Verifier '" + v.getId() + "' does not support subject '" + rule.getSubject() + "'";
+        String subject = subjectFor(v, rule);
+        if (!v.getSubjects().isEmpty() && !v.getSubjects().contains(subject)) {
+            return "Verifier '" + v.getId() + "' does not support subject '" + subject + "'";
         }
         return null;
+    }
+
+    /** A field without an explicit subject uses the verifier's only subject, if it has exactly one. */
+    @NotNull
+    static String subjectFor(@NotNull FieldVerifier v, @NotNull FieldVerificationRule rule) {
+        if (!rule.isSubjectSet() && v.getSubjects().size() == 1) {
+            return v.getSubjects().get(0);
+        }
+        return rule.getSubject();
+    }
+
+    @NotNull
+    String subjectFor(@Nullable Resource context, @NotNull FieldVerificationRule rule) {
+        FieldVerifier v = get(context, rule.getVerifierId());
+        return v == null ? rule.getSubject() : subjectFor(v, rule);
     }
 
     /**

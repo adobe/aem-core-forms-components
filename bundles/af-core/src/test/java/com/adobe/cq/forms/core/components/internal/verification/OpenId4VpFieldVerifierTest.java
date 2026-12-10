@@ -124,6 +124,14 @@ public class OpenId4VpFieldVerifierTest {
     }
 
     @Test
+    void fieldWithoutSubjectUsesTheVerifiersOnlySubject() throws Exception {
+        Resource rule = context.resourceResolver().getResource("/content/claimform/panel/patientDob/fd:verification");
+        rule.adaptTo(org.apache.sling.api.resource.ModifiableValueMap.class).remove("subject");
+        Map<String, Object> started = start();
+        assertNotNull(started.get("consentUrl"), String.valueOf(started));
+    }
+
+    @Test
     void rejectsPresentationNotBoundToThisRequest() throws Exception {
         Map<String, Object> started = start();
         String tx = txOf(started);

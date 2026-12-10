@@ -219,8 +219,9 @@ public class VerificationService {
             throw new VerificationException(400, "UNKNOWN_FIELD", "One or more fields do not require verification.");
         }
         FieldVerificationRule first = selected.get(0);
+        String subject = registry.subjectFor(container, first);
         for (FieldVerificationRule r : selected) {
-            if (!r.getVerifierId().equals(first.getVerifierId()) || !r.getSubject().equals(first.getSubject())) {
+            if (!r.getVerifierId().equals(first.getVerifierId()) || !registry.subjectFor(container, r).equals(subject)) {
                 throw new VerificationException(400, "MIXED_VERIFIERS",
                     "Fields use different verifiers or subjects. Request them separately.");
             }
@@ -258,7 +259,7 @@ public class VerificationService {
         Challenge ch = new Challenge(EvidenceSigner.newId("ch_"), EvidenceSigner.newId("bk_"), container.getPath(),
             selected, proposedCopy, verifier, now + CHALLENGE_TTL_MS);
         try {
-            FieldVerifier.StartResult sr = verifier.start(ch.id, title, first.getSubject(), claims, ch.expiresAt,
+            FieldVerifier.StartResult sr = verifier.start(ch.id, title, subject, claims, ch.expiresAt,
                 returnUrl);
             ch.verifierRequestId = sr.getVerifierRequestId();
             ch.consentUrl = sr.getConsentUrl();
