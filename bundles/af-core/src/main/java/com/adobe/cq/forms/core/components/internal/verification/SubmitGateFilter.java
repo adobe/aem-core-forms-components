@@ -124,7 +124,7 @@ public class SubmitGateFilter implements Filter {
             fdv == null ? null : VerificationServlet.origins(fdv.get("declaredOrigins")), fdv, true, ref);
         if (Boolean.TRUE.equals(result.get("accepted"))) {
             if (cookie != null && cookie[0].equals(result.get("submissionRef"))) {
-                service.allowReceipt(cookie[0], cookie[1]);
+                service.allowDor(cookie[0], cookie[1]);
             }
             LOG.info("Submission guard accepted submit for {} with decision {}", container.getPath(),
                 result.get("decision"));
@@ -159,13 +159,19 @@ public class SubmitGateFilter implements Filter {
         String verifier = verifiers.isEmpty() || verifiers.get(0).get("name") == null ? "the verifier"
             : String.valueOf(verifiers.get(0).get("name"));
         List<Map<String, Object>> errors = new ArrayList<>();
+        boolean verifierIssue = false;
         for (Object o : (List<?>) reasons) {
             if (o instanceof Map && ((Map<?, ?>) o).get("message") != null) {
                 errors.add(Collections.singletonMap("message", ((Map<?, ?>) o).get("message")));
+                Object code = ((Map<?, ?>) o).get("code");
+                verifierIssue |= !VerificationConstants.CODE_SOURCE_CONFLICT.equals(code)
+                    && !VerificationConstants.CODE_LOW_CONFIDENCE.equals(code);
             }
         }
-        errors.add(Collections.singletonMap("message", "Typed values are not accepted for these fields. Use \"Fill with "
-            + verifier + "\" at the top of the form, sign in there and approve; the form returns with them filled."));
+        if (verifierIssue) {
+            errors.add(Collections.singletonMap("message", "Typed values are not accepted for these fields. Use \"Fill with "
+                + verifier + "\" at the top of the form, sign in there and approve; the form returns with them filled."));
+        }
         body.put("errorType", "SSV_VALIDATION_ERROR");
         body.put("errors", errors);
     }

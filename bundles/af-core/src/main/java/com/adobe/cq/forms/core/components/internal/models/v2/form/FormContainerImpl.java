@@ -425,7 +425,7 @@ public class FormContainerImpl extends AbstractContainerImpl implements FormCont
         service.put("verifiedFieldNames", String.join(",", verifiedNames));
         service.put("verified", verified);
         service.put("authorizeUrl", endpoint + "?op=authorize" + returnParam());
-        service.put("receiptUrl", base + "." + VerificationConstants.SELECTOR_VERIFY + ".pdf?op=receipt");
+        service.put("dorUrl", base + "." + VerificationConstants.SELECTOR_VERIFY + ".pdf?op=dor");
         service.put("bindingHeader", "X-FD-Verify-Binding");
         service.put("submitMetadataKey", VerificationConstants.SUBMIT_METADATA_KEY);
         service.put("evidenceTtlSeconds", VerificationConstants.EVIDENCE_TTL_MS / 1000);

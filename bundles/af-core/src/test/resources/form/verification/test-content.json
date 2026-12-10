@@ -9,7 +9,8 @@
       "sling:resourceType": "core/fd/components/form/textinput/v1/textinput",
       "fieldType": "text-input",
       "name": "claimantName",
-      "jcr:title": "Your full name"
+      "jcr:title": "Your full name",
+      "fd:minConfidence": 0.9
     },
     "panel": {
       "jcr:primaryType": "nt:unstructured",

@@ -51,7 +51,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * <li>GET op=authorize&amp;return=/path - redirect flow: binds a cookie and redirects to the verifier</li>
  * <li>GET op=status (cookie) or op=status&amp;challenge=... (header X-FD-Verify-Binding)</li>
  * <li>POST op=decide {data, evidence, declaredOrigins} - pre-submit guard preview</li>
- * <li>GET op=receipt (.pdf or .json) - receipt for the browser holding the binding cookie; POST op=verify-manifest</li>
+ * <li>GET op=dor (.pdf or .json) - Document of Record with Submission Evidence for the browser holding the binding
+ * cookie</li>
  * <li>GET op=verifiers - registry + authoring check for this form</li>
  * </ul>
  */
@@ -92,18 +93,19 @@ public class VerificationServlet extends SlingAllMethodsServlet {
                 case "authorize":
                     authorize(request, response);
                     break;
-                case "receipt": {
+                case "dor": {
                     String[] cookie = VerificationService.bindingCookie(request);
-                    Map<String, Object> m = cookie == null ? null : service.getReceipt(cookie[0], cookie[1]);
+                    Map<String, Object> m = cookie == null ? null : service.getDor(cookie[0], cookie[1]);
                     if (m == null) {
-                        throw new VerificationService.VerificationException(404, "NO_RECEIPT",
-                            "No receipt for this browser. Receipts are available for 30 minutes after submit.");
+                        throw new VerificationService.VerificationException(404, "NO_DOR",
+                            "No Document of Record for this browser. It is available for 30 minutes after submit.");
                     }
                     if ("pdf".equals(request.getRequestPathInfo().getExtension())) {
-                        byte[] pdf = ReceiptPdf.render(m, title(request.getResource()));
+                        byte[] pdf = DorPdf.render(m, title(request.getResource()));
                         response.setContentType("application/pdf");
                         response.setHeader("Cache-Control", "no-store");
-                        response.setHeader("Content-Disposition", "inline; filename=\"receipt-" + cookie[0] + ".pdf\"");
+                        response.setHeader("Content-Disposition",
+                            "inline; filename=\"document-of-record-" + cookie[0] + ".pdf\"");
                         response.setContentLength(pdf.length);
                         response.getOutputStream().write(pdf);
                     } else {
@@ -157,16 +159,6 @@ public class VerificationServlet extends SlingAllMethodsServlet {
                     write(response, 200, service.decide(container, body.get("data"), tokens(body.get("evidence")),
                         origins(body.get("declaredOrigins")), body, false, textOrNull(body.get("submissionRef"))));
                     break;
-                case "verify-manifest": {
-                    Map<String, Object> m = service.verifyManifest(textOrNull(body.get("token")));
-                    Map<String, Object> out = new LinkedHashMap<>();
-                    out.put("valid", m != null);
-                    if (m != null) {
-                        out.put("manifest", m);
-                    }
-                    write(response, 200, out);
-                    break;
-                }
                 default:
                     throw new VerificationService.VerificationException(400, "UNKNOWN_OP", "Unknown operation.");
             }

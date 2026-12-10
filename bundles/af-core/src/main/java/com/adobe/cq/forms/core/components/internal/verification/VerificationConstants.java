@@ -63,4 +63,8 @@ public final class VerificationConstants {
     public static final String CODE_HIGH_VALUE = "HIGH_VALUE";
     public static final String CODE_REPLAY_DETECTED = "REPLAY_DETECTED";
     public static final String CODE_MISSING_VALUE = "MISSING_VALUE";
+    public static final String CODE_SOURCE_CONFLICT = "SOURCE_CONFLICT";
+    public static final String CODE_LOW_CONFIDENCE = "LOW_CONFIDENCE";
+    /** Field property: values extracted with lower confidence (0..1) and not edited by the person go to a human. */
+    public static final String FD_MIN_CONFIDENCE = "fd:minConfidence";
 }

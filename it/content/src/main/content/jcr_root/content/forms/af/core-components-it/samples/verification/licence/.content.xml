@@ -21,7 +21,7 @@
                 fieldType="form"
                 schemaType="none"
                 textIsRich="true"
-                thankYouMessage="&lt;p>Your rental request was submitted.&lt;/p>&lt;p>&lt;a href=&quot;/content/forms/af/core-components-it/samples/verification/licence/jcr:content/guideContainer.fdverify.pdf?op=receipt&quot; target=&quot;_blank&quot;>Download submission receipt (PDF)&lt;/a>&lt;/p>"
+                thankYouMessage="&lt;p>Your rental request was submitted.&lt;/p>&lt;p>&lt;a href=&quot;/content/forms/af/core-components-it/samples/verification/licence/jcr:content/guideContainer.fdverify.pdf?op=dor&quot; target=&quot;_blank&quot;>Download Document of Record (PDF)&lt;/a>&lt;/p>"
                 thankYouOption="message"
                 themeRef="/libs/fd/af/themes/canvas"
                 title="licence">

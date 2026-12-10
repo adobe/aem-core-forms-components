@@ -112,8 +112,6 @@ public class VerificationServiceTest {
         Map<String, Object> out = service.decide(form, data, evidence, null, true, "sub-test-0001");
         assertEquals(VerificationConstants.DECISION_SUBMITTED, out.get("decision"), String.valueOf(out.get("reasons")));
         assertNotNull(service.getManifest("sub-test-0001"));
-        String token = (String) ((Map<?, ?>) out.get("manifest")).get("token");
-        assertNotNull(service.verifyManifest(token));
 
         Map<String, Object> replay = service.decide(form, data, evidence, null, true, null);
         assertEquals(VerificationConstants.DECISION_BLOCKED, replay.get("decision"));
@@ -121,7 +119,7 @@ public class VerificationServiceTest {
     }
 
     @Test
-    void receiptListsCategoriesAndBlockedAttempts() throws Exception {
+    void evidenceListsCategoriesAndBlockedAttempts() throws Exception {
         List<String> evidence = verify(4200);
         String ref = "sub-test-0002";
         assertEquals(VerificationConstants.DECISION_BLOCKED,
@@ -132,10 +130,35 @@ public class VerificationServiceTest {
         Map<String, Object> out = service.decide(form, data("1958-03-14", "HLT-5678-2026", 4200), evidence, origins,
             ctx, true, ref);
         Map<?, ?> manifest = (Map<?, ?>) ((Map<?, ?>) out.get("manifest")).get("manifest");
-        String receipt = String.valueOf(manifest.get("receipt"));
-        assertTrue(receipt.contains("category=verified"), receipt);
+        String evidence2 = String.valueOf(manifest.get("evidence"));
+        assertTrue(evidence2.contains("category=verified"), evidence2);
         assertEquals(1, ((List<?>) manifest.get("blockedAttempts")).size());
         assertEquals(Boolean.TRUE, manifest.get("aiAgentDeclared"));
+    }
+
+    @Test
+    void unresolvedConflictAsksAndLowConfidenceGoesToHuman() throws Exception {
+        List<String> evidence = verify(4200);
+        JsonNode data = data("1958-03-14", "HLT-5678-2026", 4200);
+        JsonNode conflict = MAPPER.readTree("{\"fields\":{\"claimantName\":{\"origin\":\"profileLookup\","
+            + "\"conflict\":{\"values\":[\"Aarav Mehta\",\"A. Mehta\"],\"resolved\":false}}}}");
+        Map<String, Object> ask = service.decide(form, data, evidence, null, conflict, false, null);
+        assertEquals(VerificationConstants.DECISION_ASK_USER, ask.get("decision"));
+        assertTrue(ask.get("reasons").toString().contains(VerificationConstants.CODE_SOURCE_CONFLICT));
+
+        JsonNode low = MAPPER.readTree("{\"fields\":{\"claimantName\":{\"origin\":\"documentExtraction\","
+            + "\"sourceRef\":\"id-card.pdf\",\"confidence\":0.7,\"firstValue\":\"Aarav Mehta\"}}}");
+        Map<String, Object> human = service.decide(form, data, evidence, null, low, false, null);
+        assertEquals(VerificationConstants.DECISION_HUMAN_REVIEW, human.get("decision"));
+        Map<?, ?> line = (Map<?, ?>) ((List<?>) ((Map<?, ?>) ((Map<?, ?>) human.get("manifest")).get("manifest"))
+            .get("evidence")).get(0);
+        assertEquals("documentExtraction", line.get("category"));
+        assertEquals("id-card.pdf", line.get("source"));
+
+        JsonNode reviewed = MAPPER.readTree("{\"fields\":{\"claimantName\":{\"origin\":\"documentExtraction\","
+            + "\"confidence\":0.7,\"firstValue\":\"Arav Mehta\",\"review\":\"user_reviewed_modified\"}}}");
+        assertEquals(VerificationConstants.DECISION_SUBMITTED,
+            service.decide(form, data, evidence, null, reviewed, false, null).get("decision"));
     }
 
     @Test

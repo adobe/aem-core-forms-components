@@ -21,6 +21,7 @@ import {FunctionRuntime} from '@aemforms/af-core';
 import {registerFormWebMCP} from '@aemforms/af-webmcp';
 import {loadXfa} from "./handleXfa";
 import RuleUtils from "./RuleUtils.js";
+import SubmissionEvidence from "./SubmissionEvidence.js";
 
 /**
  * @module FormView
@@ -377,8 +378,10 @@ class Utils {
                 Utils.initializeAllFields(formContainer);
                 // Expose the form's WebMCP tool catalog to in-browser AI agents. No-ops unless the
                 // form opted in via fd:webMcpEnabled and a browser modelContext is available.
+                const evidence = SubmissionEvidence.attach(formContainer);
                 formContainer._setWebMcpUnregister(
-                    registerFormWebMCP(formContainer.getModel(), Utils.getWebMcpOptions(formContainer))
+                    registerFormWebMCP(formContainer.getModel(),
+                        Utils.getWebMcpOptions(formContainer, evidence ? evidence.tools : undefined))
                 );
                 const event = new CustomEvent(Constants.FORM_CONTAINER_INITIALISED, { "detail": formContainer });
                 document.dispatchEvent(event);

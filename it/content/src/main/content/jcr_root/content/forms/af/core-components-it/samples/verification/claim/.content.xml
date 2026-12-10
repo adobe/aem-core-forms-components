@@ -18,10 +18,11 @@
                 actionType="forms-core-components-it/customsubmission/logsubmit"
                 clientLibRef="fdtheme.aem-forms-demo.canvas-3-0"
                 dorType="none"
+                fd:webMcpEnabled="{Boolean}true"
                 fieldType="form"
                 schemaType="none"
                 textIsRich="true"
-                thankYouMessage="&lt;p>Your claim was submitted.&lt;/p>&lt;p>&lt;a href=&quot;/content/forms/af/core-components-it/samples/verification/claim/jcr:content/guideContainer.fdverify.pdf?op=receipt&quot; target=&quot;_blank&quot;>Download submission receipt (PDF)&lt;/a>&lt;/p>"
+                thankYouMessage="&lt;p>Your claim was submitted.&lt;/p>&lt;p>&lt;a href=&quot;/content/forms/af/core-components-it/samples/verification/claim/jcr:content/guideContainer.fdverify.pdf?op=dor&quot; target=&quot;_blank&quot;>Download Document of Record (PDF)&lt;/a>&lt;/p>"
                 thankYouOption="message"
                 themeRef="/libs/fd/af/themes/canvas"
                 title="claim">
@@ -52,6 +53,7 @@
                     jcr:title="Hospital name"
                     sling:resourceType="forms-components-examples/components/form/textinput"
                     fieldType="text-input"
+                    fd:minConfidence="{Double}0.9"
                     name="hospitalName"/>
             <admissionDate
                     jcr:primaryType="nt:unstructured"

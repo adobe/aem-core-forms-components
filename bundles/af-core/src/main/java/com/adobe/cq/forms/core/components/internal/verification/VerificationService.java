@@ -51,8 +51,8 @@ import static com.adobe.cq.forms.core.components.internal.verification.Verificat
  * verifier.</li>
  * <li>{@link #status} pulls the verifier's signed result, checks iss/aud/requestId/exp/jti and mints one ES256 evidence
  * token per field (value hash, not the value).</li>
- * <li>{@link #decide} is the submission guard: blocked &gt; ask_user &gt; human_review &gt; submitted, plus a signed
- * Submission Evidence Manifest.</li>
+ * <li>{@link #decide} is the submission guard: blocked &gt; ask_user &gt; human_review &gt; submitted, plus the
+ * Submission Evidence printed in the Document of Record.</li>
  * </ol>
  * Demo only: all state is in memory (single instance, lost on restart).
  */
@@ -82,7 +82,7 @@ public class VerificationService {
                 return size() > MAX_MANIFESTS;
             }
         });
-    /** Refused submit attempts per submission reference, shown on the final receipt. */
+    /** Refused submit attempts per submission reference, shown in the Document of Record. */
     private final Map<String, List<Map<String, Object>>> blockedAttempts = Collections
         .synchronizedMap(new LinkedHashMap<String, List<Map<String, Object>>>() {
             private static final long serialVersionUID = 1L;
@@ -92,7 +92,7 @@ public class VerificationService {
                 return size() > MAX_MANIFESTS;
             }
         });
-    private final Map<String, String> receiptOwners = Collections
+    private final Map<String, String> dorOwners = Collections
         .synchronizedMap(new LinkedHashMap<String, String>() {
             private static final long serialVersionUID = 1L;
 
@@ -446,7 +446,7 @@ public class VerificationService {
     }
 
     /**
-     * Same as {@link #decide(Resource, JsonNode, List, Map, boolean, String)} with client context for the receipt.
+     * Same as {@link #decide(Resource, JsonNode, List, Map, boolean, String)} with client context for the Submission Evidence.
      *
      * @param container
      *            form container
@@ -457,7 +457,7 @@ public class VerificationService {
      * @param declaredOrigins
      *            client-declared value origins per field (recorded, not trusted)
      * @param clientContext
-     *            client-declared {@code aiAgent} flag and {@code events} (recorded, not trusted)
+     *            browser-reported {@code fields} evidence, {@code aiAgent} flag and {@code events}
      * @param commit
      *            true when called from the real submit
      * @param submissionRef
@@ -539,6 +539,11 @@ public class VerificationService {
             }
             fieldRecords.add(fr);
         }
+        boolean[] flags = new boolean[2];
+        List<Map<String, Object>> evidence = evidence(container, data, fieldRecords, declaredOrigins,
+            clientContext == null ? null : clientContext.path("fields"), reasons, flags);
+        ask |= flags[0];
+        review |= flags[1];
         String decision = blocked ? DECISION_BLOCKED
             : ask ? DECISION_ASK_USER : review ? DECISION_HUMAN_REVIEW : DECISION_SUBMITTED;
         String ref = StringUtils.isNotBlank(submissionRef) && submissionRef.matches("[\\w-]{8,80}") ? submissionRef
@@ -565,7 +570,7 @@ public class VerificationService {
                 StringUtils.left(String.valueOf(e.getValue()), 40)));
             manifest.put("declaredOrigins", origins);
         }
-        manifest.put("receipt", receipt(container, data, fieldRecords, declaredOrigins));
+        manifest.put("evidence", evidence);
         List<Map<String, Object>> blockedBefore = blockedAttempts.get(ref);
         manifest.put("blockedAttempts", blockedBefore == null ? Collections.emptyList() : blockedBefore);
         if (clientContext != null) {
@@ -587,26 +592,23 @@ public class VerificationService {
         trust.put("verified", "server-attested from verifier evidence");
         trust.put("empty, calculated, default, entered", "server-observed");
         trust.put("blockedAttempts", "server-observed submit attempts refused by the guard");
-        trust.put("prefilled, agentEntered, userTyped (when present)", "client-declared, informational only");
-        trust.put("aiAgentDeclared, clientEvents", "client-declared, informational only");
+        trust.put("origin, sourceRef, confidence, firstValue, review (when present)", "reported by the browser");
+        trust.put("aiAgentDeclared, clientEvents", "reported by the browser");
         manifest.put("trust", trust);
 
-        Map<String, Object> signed = new LinkedHashMap<>();
-        signed.put("manifest", manifest);
-        signed.put("alg", "ES256");
-        signed.put("token", signer.sign(manifest));
-        signed.put("publicKey", signer.getPublicKeySpki());
+        Map<String, Object> record = new LinkedHashMap<>();
+        record.put("manifest", manifest);
 
         if (commit && accepted) {
             toConsume.forEach(j -> usedEvidenceJti.put(j, now));
-            manifests.put(ref, signed);
+            manifests.put(ref, record);
         }
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("decision", decision);
         out.put("accepted", accepted);
         out.put("reasons", reasons);
         out.put("submissionRef", ref);
-        out.put("manifest", signed);
+        out.put("manifest", record);
         return out;
     }
 
@@ -626,9 +628,14 @@ public class VerificationService {
         }
     }
 
-    /** One line per form field: value and where it came from. */
-    private static List<Map<String, Object>> receipt(Resource container, @Nullable JsonNode data,
-        List<Map<String, Object>> verifiedRecords, @Nullable Map<String, Object> declared) {
+    /**
+     * Submission Evidence: one line per form field with its value and where it came from. Verified values come from
+     * the server; origin, source, confidence, first value and review state are reported by the browser. Adds "ask the
+     * user" for unresolved source conflicts and "human review" for low-confidence values nobody edited.
+     */
+    private static List<Map<String, Object>> evidence(Resource container, @Nullable JsonNode data,
+        List<Map<String, Object>> verifiedRecords, @Nullable Map<String, Object> declared,
+        @Nullable JsonNode client, List<Map<String, Object>> reasons, boolean[] askAndReview) {
         Map<String, Map<String, Object>> verified = new LinkedHashMap<>();
         verifiedRecords.forEach(r -> verified.put(String.valueOf(r.get("field")), r));
         Map<String, String> fields = new LinkedHashMap<>();
@@ -643,18 +650,22 @@ public class VerificationService {
             JsonNode node = findValue(data, f.getKey());
             String value = node == null || node.isNull() ? "" : node.isValueNode() ? node.asText() : node.toString();
             line.put("value", StringUtils.left(value, 200));
+            JsonNode c = client == null ? null : client.get(f.getKey());
             if (v != null) {
                 line.put("category", "verified".equals(v.get("assurance")) ? "verified" : "unverified");
                 line.put("source", v.get("verifier"));
+                line.put("at", v.get("verifiedAt"));
                 line.put("trust", "server-attested");
             } else if (value.isEmpty()) {
                 line.put("category", "empty");
                 line.put("trust", "server-observed");
+            } else if (c != null && c.isObject() && CLIENT_ORIGINS.contains(c.path("origin").asText())) {
+                clientLine(line, c, value, fieldResources.get(f.getKey()), reasons, askAndReview);
             } else {
                 Object d = declared == null ? null : declared.get(f.getKey());
-                String c = d == null ? "" : String.valueOf(d);
-                if (RECEIPT_DECLARED.contains(c)) {
-                    line.put("category", c);
+                String dc = d == null ? "" : String.valueOf(d);
+                if (RECEIPT_DECLARED.contains(dc)) {
+                    line.put("category", dc);
                     line.put("trust", "client-declared");
                 } else {
                     line.put("category", serverCategory(fieldResources.get(f.getKey()), value));
@@ -664,6 +675,62 @@ public class VerificationService {
             out.add(line);
         }
         return out;
+    }
+
+    private static final List<String> CLIENT_ORIGINS = java.util.Arrays.asList("directInput", "assistant",
+        "documentExtraction", "profileLookup", "ruleDerived");
+
+    private static void clientLine(Map<String, Object> line, JsonNode c, String value, @Nullable Resource field,
+        List<Map<String, Object>> reasons, boolean[] askAndReview) {
+        String label = String.valueOf(line.get("label"));
+        line.put("category", c.path("origin").asText());
+        line.put("trust", "reported by the browser");
+        putText(line, "source", c.path("sourceRef"));
+        putText(line, "firstValue", c.path("firstValue"));
+        putText(line, "review", c.path("review"));
+        putText(line, "at", c.path("at"));
+        Double confidence = c.path("confidence").isNumber() ? c.path("confidence").asDouble() : null;
+        if (confidence != null) {
+            line.put("confidence", confidence);
+        }
+        List<String> candidates = new ArrayList<>();
+        c.path("conflict").path("values").forEach(n -> {
+            String s = StringUtils.left(n.asText(), 80);
+            if (!candidates.contains(s) && candidates.size() < 5) {
+                candidates.add(s);
+            }
+        });
+        if (candidates.size() > 1) {
+            boolean resolved = c.path("conflict").path("resolved").asBoolean(false);
+            line.put("conflict", candidates);
+            line.put("conflictResolved", resolved);
+            if (!resolved) {
+                askAndReview[0] = true;
+                reasons.add(fieldReason(line, CODE_SOURCE_CONFLICT, label + ": sources disagree ("
+                    + String.join(" vs ", candidates) + "). Ask the person which value to use."));
+            }
+        }
+        Double min = field == null ? null : field.getValueMap().get(FD_MIN_CONFIDENCE, Double.class);
+        if (confidence != null && min != null && confidence < min
+            && !"user_reviewed_modified".equals(line.get("review")) && !value.isEmpty()) {
+            askAndReview[1] = true;
+            reasons.add(fieldReason(line, CODE_LOW_CONFIDENCE, label + ": extraction confidence " + confidence
+                + " is below " + min + ". Sent to a human reviewer."));
+        }
+    }
+
+    private static void putText(Map<String, Object> line, String key, JsonNode n) {
+        if (n.isValueNode() && !n.asText().isEmpty()) {
+            line.put(key, StringUtils.left(n.asText(), 200));
+        }
+    }
+
+    private static Map<String, Object> fieldReason(Map<String, Object> line, String code, String msg) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("field", line.get("field"));
+        m.put("code", code);
+        m.put("message", msg);
+        return m;
     }
 
     private static final List<String> RECEIPT_DECLARED = java.util.Arrays.asList("prefilled", "calculated",
@@ -764,15 +831,15 @@ public class VerificationService {
     }
 
     /**
-     * Lets only the browser that submitted download the receipt.
+     * Lets only the browser that submitted download the Document of Record.
      *
      * @param ref
      *            submission reference
      * @param binding
      *            binding secret from the cookie
      */
-    public void allowReceipt(@NotNull String ref, @NotNull String binding) {
-        receiptOwners.put(ref, binding);
+    public void allowDor(@NotNull String ref, @NotNull String binding) {
+        dorOwners.put(ref, binding);
     }
 
     /**
@@ -780,34 +847,22 @@ public class VerificationService {
      *            submission reference (challenge id from the cookie)
      * @param binding
      *            binding secret from the cookie
-     * @return signed manifest or null when not owned by the caller
+     * @return manifest or null when not owned by the caller
      */
     @Nullable
-    public Map<String, Object> getReceipt(@Nullable String ref, @Nullable String binding) {
-        String owner = ref == null ? null : receiptOwners.get(ref);
+    public Map<String, Object> getDor(@Nullable String ref, @Nullable String binding) {
+        String owner = ref == null ? null : dorOwners.get(ref);
         return owner != null && EvidenceSigner.safeEquals(owner, binding) ? manifests.get(ref) : null;
     }
 
     /**
      * @param ref
      *            submission reference
-     * @return stored signed manifest or null
+     * @return stored manifest or null
      */
     @Nullable
     public Map<String, Object> getManifest(@Nullable String ref) {
         return ref == null ? null : manifests.get(ref);
-    }
-
-    /**
-     * Verifies a signed manifest token (tamper check for the dispute viewer).
-     *
-     * @param token
-     *            manifest token
-     * @return manifest if the signature is valid, otherwise null
-     */
-    @Nullable
-    public Map<String, Object> verifyManifest(@Nullable String token) {
-        return signer.verify(token);
     }
 
     private static Map<String, Object> reason(FieldVerificationRule r, String code, String msg) {

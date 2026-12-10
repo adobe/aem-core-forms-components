@@ -26,10 +26,11 @@ import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Renders the signed submission manifest as a small, dependency-free PDF receipt (A4, Helvetica, text only).
- * The PDF is a readable copy; the signed token printed at the end is what proves integrity.
+ * Renders a small, dependency-free Document of Record PDF (A4, Helvetica, text only): the submitted values and the
+ * Submission Evidence (where each value came from, first and final value, review state, time). Used where the AEM
+ * DoR service is not available; in production the same evidence goes into the form's DoR.
  */
-final class ReceiptPdf {
+final class DorPdf {
 
     private static final int PAGE_W = 595;
     private static final int PAGE_H = 842;
@@ -38,15 +39,16 @@ final class ReceiptPdf {
     private static final int LINES_PER_PAGE = (PAGE_H - 2 * MARGIN) / LINE;
 
     private static final String[][] CATEGORY_TEXT = {
-        { "verified", "Verified by" }, { "prefilled", "Prefilled by organisation" },
-        { "calculated", "Calculated by form" }, { "default", "Default value" },
-        { "agentEntered", "Entered by AI assistant (declared)" }, { "userTyped", "Typed by user (declared)" },
-        { "entered", "Entered by person or assistant" }, { "empty", "Left empty" },
-        { "unverified", "Not verified" } };
+        { "verified", "Verified by" }, { "directInput", "Typed by the person" },
+        { "assistant", "Entered by an AI assistant" }, { "documentExtraction", "Read from a document by an AI assistant" },
+        { "profileLookup", "From the saved profile" }, { "ruleDerived", "Calculated by a form rule" },
+        { "prefilled", "Prefilled by organisation" }, { "calculated", "Calculated by form" },
+        { "default", "Default value" }, { "agentEntered", "Entered by AI assistant" }, { "userTyped", "Typed by user" },
+        { "entered", "Entered in the form" }, { "empty", "Left empty" }, { "unverified", "Not verified" } };
 
-    private ReceiptPdf() {}
+    private DorPdf() {}
 
-    /** A line of text: font size, bold, x offset, text. */
+    /** A line of text: font size, bold, text. */
     private static final class Line {
         final int size;
         final boolean bold;
@@ -60,32 +62,63 @@ final class ReceiptPdf {
     }
 
     @NotNull
-    static byte[] render(@NotNull Map<String, Object> signed, @NotNull String title) {
-        Map<?, ?> m = signed.get("manifest") instanceof Map ? (Map<?, ?>) signed.get("manifest")
+    static byte[] render(@NotNull Map<String, Object> record, @NotNull String title) {
+        Map<?, ?> m = record.get("manifest") instanceof Map ? (Map<?, ?>) record.get("manifest")
             : Collections.emptyMap();
+        List<?> evidence = m.get("evidence") instanceof List ? (List<?>) m.get("evidence") : Collections.emptyList();
         List<Line> lines = new ArrayList<>();
-        lines.add(new Line(16, true, "Submission receipt"));
-        lines.add(new Line(10, false, title));
-        lines.add(new Line(10, false, "Reference: " + m.get("submissionRef") + "    Decided at: " + m.get("decidedAt")));
-        lines.add(new Line(10, false, "Decision: " + m.get("decision")));
+        lines.add(new Line(16, true, "Document of Record"));
+        lines.add(new Line(11, false, title));
+        lines.add(new Line(10, false, "Reference: " + m.get("submissionRef") + "    Submitted at: " + m.get("decidedAt")));
+        lines.add(new Line(10, false, "Decision: " + String.valueOf(m.get("decision")).replace('_', ' ')));
+        if (m.get("reasons") instanceof List) {
+            for (Object o : (List<?>) m.get("reasons")) {
+                Object msg = o instanceof Map ? ((Map<?, ?>) o).get("message") : null;
+                if (msg != null) {
+                    lines.add(new Line(10, false, "    Why: " + msg));
+                }
+            }
+        }
         lines.add(new Line(10, false, ""));
-        lines.add(new Line(11, true, "Fields"));
-        Object receipt = m.get("receipt");
-        if (receipt instanceof List) {
-            for (Object o : (List<?>) receipt) {
-                Map<?, ?> r = (Map<?, ?>) o;
-                String category = String.valueOf(r.get("category"));
-                String source = categoryText(category) + ("verified".equals(category) ? " " + r.get("source") : "");
-                lines.add(new Line(10, true, String.valueOf(r.get("label"))));
-                lines.add(new Line(10, false, "    " + StringUtils.defaultIfEmpty(String.valueOf(r.get("value")), "-")
-                    + "    [" + source + "; " + r.get("trust") + "]"));
+        lines.add(new Line(12, true, "Form data"));
+        for (Object o : evidence) {
+            Map<?, ?> r = (Map<?, ?>) o;
+            lines.add(new Line(10, false, r.get("label") + ": " + StringUtils.defaultIfEmpty(text(r, "value"), "-")));
+        }
+        lines.add(new Line(10, false, ""));
+        lines.add(new Line(12, true, "Submission Evidence"));
+        lines.add(new Line(9, false, "Where each value came from, what changed on the way, and who looked at it."));
+        for (Object o : evidence) {
+            Map<?, ?> r = (Map<?, ?>) o;
+            String category = text(r, "category");
+            if ("empty".equals(category)) {
+                continue;
+            }
+            lines.add(new Line(10, true, r.get("label") + ": " + text(r, "value")));
+            String source = categoryText(category) + ("verified".equals(category) ? " " + text(r, "source")
+                + " (person signed in and approved)" : r.get("source") != null ? " (" + text(r, "source") + ")" : "");
+            if (r.get("confidence") != null) {
+                source += ", confidence " + r.get("confidence");
+            }
+            lines.add(new Line(9, false, "    Source: " + source + "    [" + text(r, "trust") + "]"));
+            if (r.get("firstValue") != null && !text(r, "firstValue").equals(text(r, "value"))) {
+                lines.add(new Line(9, false, "    First value: " + text(r, "firstValue") + "  ->  final: "
+                    + text(r, "value")));
+            }
+            if (r.get("conflict") instanceof List) {
+                lines.add(new Line(9, false, "    Sources disagreed: " + String.join(" vs ",
+                    ((List<?>) r.get("conflict")).stream().map(String::valueOf).toArray(String[]::new))
+                    + (Boolean.TRUE.equals(r.get("conflictResolved")) ? "  (person chose)" : "  (unresolved)")));
+            }
+            if (r.get("review") != null || r.get("at") != null) {
+                lines.add(new Line(9, false, "    Review: " + StringUtils.defaultIfEmpty(text(r, "review"), "-")
+                    + "    Time: " + StringUtils.defaultIfEmpty(text(r, "at"), "-")));
             }
         }
         lines.add(new Line(10, false, ""));
         Object blocked = m.get("blockedAttempts");
         int blockedCount = blocked instanceof List ? ((List<?>) blocked).size() : 0;
-        lines.add(new Line(11, true, "Security events"));
-        lines.add(new Line(10, false, "Submit attempts refused by the guard before this submission: " + blockedCount));
+        lines.add(new Line(12, true, "Refused submit attempts: " + blockedCount));
         if (blocked instanceof List) {
             for (Object o : (List<?>) blocked) {
                 Map<?, ?> b = (Map<?, ?>) o;
@@ -93,14 +126,14 @@ final class ReceiptPdf {
             }
         }
         lines.add(new Line(10, false, ""));
-        lines.add(new Line(11, true, "How to check this receipt"));
-        lines.add(new Line(9, false, "Verified values are attested by the verifier's signature and checked by the server."));
-        lines.add(new Line(9, false, "Other sources are observed by the server from the form definition and the submitted data."));
-        lines.add(new Line(9, false, "The signed token below (ES256) proves this record was not changed. Public key:"));
-        wrap(lines, String.valueOf(signed.get("publicKey")));
-        lines.add(new Line(9, true, "Signed token:"));
-        wrap(lines, String.valueOf(signed.get("token")));
+        lines.add(new Line(9, false, "Generated by AEM Forms at " + m.get("decidedAt") + "."));
+        lines.add(new Line(9, false, "Verified values were checked by the server against the verifier's signed response."));
+        lines.add(new Line(9, false, "Other sources were reported by the browser while the form was filled."));
         return pdf(lines);
+    }
+
+    private static String text(Map<?, ?> r, String key) {
+        return r.get(key) == null ? "" : String.valueOf(r.get(key));
     }
 
     private static String categoryText(String category) {
@@ -110,12 +143,6 @@ final class ReceiptPdf {
             }
         }
         return category;
-    }
-
-    private static void wrap(List<Line> lines, String text) {
-        for (int i = 0; i < text.length(); i += 100) {
-            lines.add(new Line(7, false, text.substring(i, Math.min(text.length(), i + 100))));
-        }
     }
 
     private static byte[] pdf(List<Line> lines) {
