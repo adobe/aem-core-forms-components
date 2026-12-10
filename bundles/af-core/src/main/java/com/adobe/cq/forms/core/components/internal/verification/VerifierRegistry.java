@@ -129,6 +129,10 @@ public class VerifierRegistry {
             return cached.verifier;
         }
         Map<String, Object> props = new LinkedHashMap<>(vm);
+        // Configurations created in Tools > Cloud Services may only have a title.
+        if (StringUtils.isBlank(vm.get("displayName", String.class)) && vm.containsKey("jcr:title")) {
+            props.put("displayName", vm.get("jcr:title", String.class));
+        }
         if (OpenId4VpFieldVerifier.TYPE.equals(vm.get("type", String.class))) {
             String missing = OpenId4VpFieldVerifier.missingConfig(props);
             if (missing != null) {

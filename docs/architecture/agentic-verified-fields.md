@@ -96,6 +96,15 @@ Demo: `cd forms-passport/mockwallet && npm start` (port 8790, prints the PIN), t
 `/content/forms/af/core-components-it/samples/verification/licence.html` and fill **Driving licence number** and
 **Surname on licence** from the wallet (`KA01 20110012345`, mock issuer `https://mock-issuer.invalid`).
 
+## Authoring UI
+
+- **Tools → Cloud Services → Form Field Verification** (`/mnt/overlay/core/fd/cloudservices/fdverification.html/conf`)
+  lists, creates, edits (Properties) and deletes verifier configurations in any `/conf` container. `/conf/global` is
+  the simplest choice: every form falls back to it.
+- In the form container properties, **Verification configuration** is a dropdown listing the configurations that
+  resolve for the form (`VerificationConfigsDataSourceServlet`).
+- Both appear only when `FT_FORMS-AGENT-VERIFIED-FIELDS` is enabled.
+
 ## Known POC limits
 
 - Challenges, evidence and receipts are kept in memory (single node); production needs a shared store.

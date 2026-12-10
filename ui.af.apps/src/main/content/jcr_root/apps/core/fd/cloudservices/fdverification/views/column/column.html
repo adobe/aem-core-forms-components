@@ -1,0 +1,29 @@
+<!--/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  ~ Copyright 2026 Adobe
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~     http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/-->
+<sly data-sly-test.isConfig="${resource['jcr:primaryType'] == 'cq:Page'}"/>
+<sly data-sly-set.title="${isConfig ? resource['jcr:content/jcr:title'] : (resource['jcr:title'] || resource['jcr:content/jcr:title'])}"/>
+<coral-columnview-item class="foundation-collection-item"
+                       data-sly-attribute.variant="${isConfig ? '' : 'drilldown'}"
+                       data-foundation-collection-item-id="${resource.path}">
+    <coral-columnview-item-thumbnail>
+        <coral-icon class="foundation-collection-item-thumbnail" icon="${isConfig ? 'checkCircle' : 'folder'}"></coral-icon>
+    </coral-columnview-item-thumbnail>
+    <coral-columnview-item-content>
+        <div class="foundation-collection-item-title" itemprop="title" title="${title || resource.name}">${title || resource.name}</div>
+    </coral-columnview-item-content>
+    <meta class="foundation-collection-quickactions"
+          data-foundation-collection-quickactions-rel="${isConfig ? 'fdv-properties-activator fdv-delete-activator' : 'none'}">
+</coral-columnview-item>
