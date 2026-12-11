@@ -113,6 +113,18 @@
         }
       }
     },
+    "chart": {
+      "title": "Chart",
+      "description": "Specifies the print user interface for a chart.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "title": "Chart visualization type",
+          "description": "Print representation of the chart component's top-level chartType.",
+          "type": "string"
+        }
+      }
+    },
     "barcode": {
       "title": "Barcode Edit",
       "description": "Specifies the barcode edit for the user interface.",

@@ -16,6 +16,7 @@
 package com.adobe.cq.forms.core.components.internal.models.v1.form;
 
 import java.util.Arrays;
+import java.util.Collections;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,6 +30,10 @@ import com.adobe.cq.forms.core.components.views.Views;
 import com.adobe.cq.forms.core.context.FormsCoreComponentTestContext;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.networknt.schema.JsonSchema;
+import com.networknt.schema.JsonSchemaFactory;
+import com.networknt.schema.SpecVersion;
 import io.wcm.testing.mock.aem.junit5.AemContext;
 import io.wcm.testing.mock.aem.junit5.AemContextExtension;
 
@@ -116,6 +121,27 @@ class ChartImplTest {
         assertFalse(json.path("label").path("visible").asBoolean());
         assertTrue(json.path("label").path("richText").asBoolean());
         assertFalse(json.has("chartTitle"));
+    }
+
+    @Test
+    void validatesPrintChartUiAgainstSchema() throws Exception {
+        Chart chart = Utils.getComponentUnderTest(PATH_CHART, Chart.class, context);
+        ObjectMapper mapper = new ObjectMapper();
+        ObjectNode json = (ObjectNode) mapper.readTree(Utils.getCompleteJson(chart));
+        ObjectNode dorContainer = json.with("properties").with("fd:dor").putObject("dorContainer");
+        dorContainer.put(":type", "core/fd/components/print/chartdorcontainer/v1/chartdorcontainer");
+        dorContainer.put("type", "chart");
+        ObjectNode chartUi = dorContainer.putObject("ui").putObject("chart");
+        chartUi.put("type", "line");
+
+        ObjectNode form = (ObjectNode) mapper.readTree(getClass().getResourceAsStream("/schema/0.15.3/form.json"));
+        form.withArray("items").add(json);
+        JsonSchema schema = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V7)
+            .getSchema(getClass().getResourceAsStream("/schema/0.15.3/adaptive-form.schema.json"));
+        assertEquals(Collections.emptySet(), schema.validate(form));
+
+        chartUi.put("type", 42);
+        assertFalse(schema.validate(form).isEmpty());
     }
 
     @Test
