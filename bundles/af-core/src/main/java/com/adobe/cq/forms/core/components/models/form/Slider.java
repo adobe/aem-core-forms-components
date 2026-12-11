@@ -24,7 +24,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 /**
  * Defines the form {@code Slider} Sling Model used for the {@code /apps/core/fd/components/form/slider/v1/slider} component.
  *
- * @since com.adobe.cq.forms.core.components.models.form 5.13.0
+ * @since com.adobe.cq.forms.core.components.models.form 5.12.4
  */
 @ConsumerType
 public interface Slider extends Field, NumberConstraintV2 {
@@ -33,7 +33,7 @@ public interface Slider extends Field, NumberConstraintV2 {
      * Returns the granularity of the slider. The value of the field must be a multiple of the step, counted from the minimum.
      *
      * @return the step of the slider
-     * @since com.adobe.cq.forms.core.components.models.form 5.13.0
+     * @since com.adobe.cq.forms.core.components.models.form 5.12.4
      */
     @Nullable
     @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -44,7 +44,7 @@ public interface Slider extends Field, NumberConstraintV2 {
 
     /**
      * @see BaseConstraint#getType()
-     * @since com.adobe.cq.forms.core.components.models.form 5.13.0
+     * @since com.adobe.cq.forms.core.components.models.form 5.12.4
      */
     @Override
     default Type getType() {
