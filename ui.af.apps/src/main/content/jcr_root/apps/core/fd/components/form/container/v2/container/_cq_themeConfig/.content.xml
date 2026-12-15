@@ -409,6 +409,9 @@
                         <imageChoiceWidgetAndText
                             jcr:primaryType="nt:unstructured"
                             target="/mnt/override/libs/core/fd/components/form/imagechoice/v1/imagechoice/cq:styleConfig/items/field/items/widgetAndText"/>
+                        <sliderWidgetAndText
+                            jcr:primaryType="nt:unstructured"
+                            target="/mnt/override/libs/core/fd/components/form/slider/v1/slider/cq:styleConfig/items/field/items/widgetAndText"/>
                     </items>
                     <states jcr:primaryType="nt:unstructured">
                         <focus
