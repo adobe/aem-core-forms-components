@@ -29,12 +29,14 @@ export default class SubmissionEvidence {
         if (!form || !form.properties || !form.properties['fd:verificationService']) {
             return null;
         }
-        return new SubmissionEvidence(form, formContainer.getFormElement());
+        return new SubmissionEvidence(form, formContainer.getFormElement(), formContainer.getPath());
     }
 
-    constructor(form, element) {
+    constructor(form, element, path) {
         this.form = form;
-        this.fields = {};
+        // Kept per tab so sources survive the verifier sign-in redirect (the page restores typed values on return).
+        this.storeKey = 'fdv-evidence:' + path;
+        this.fields = this.load();
         this.lastDomTrusted = true;
         this.pendingTool = null;
         if (element) {
@@ -43,13 +45,23 @@ export default class SubmissionEvidence {
             element.addEventListener('change', track, true);
         }
         form.subscribe((action) => this.onFieldChanged(action.payload), 'fieldChanged');
-        this.tools = () => [this.fillWithSourceTool()];
+        form.subscribe(() => this.save(null), 'submitSuccess');
+        if (Object.keys(this.fields).length > 0) {
+            this.publish();
+        }
+        this.element = element;
+        this.tools = () => [this.fillWithSourceTool(), this.requestVerificationTool()];
     }
 
     onFieldChanged(payload) {
         const state = payload && payload.field;
         const change = payload && (payload.changes || []).find((c) => c.propertyName === 'value');
         if (!state || !state.name || !change) {
+            return;
+        }
+        const current = this.fields[state.name];
+        if (!this.pendingTool && payload.eventSource !== 'ui' && current
+            && current.value === SubmissionEvidence.text(change.currentValue)) {
             return;
         }
         let entry;
@@ -73,7 +85,7 @@ export default class SubmissionEvidence {
                 current.conflict.resolved = true;
             }
         } else if (!current || entry.origin !== 'directInput') {
-            const next = {origin: entry.origin, firstValue: value == null ? '' : String(value), at: now};
+            const next = {origin: entry.origin, firstValue: SubmissionEvidence.text(value), at: now};
             ['sourceRef', 'confidence', 'conflict'].forEach((k) => {
                 if (entry[k] !== undefined) {
                     next[k] = entry[k];
@@ -83,7 +95,37 @@ export default class SubmissionEvidence {
         } else {
             current.at = now;
         }
+        this.fields[name].value = SubmissionEvidence.text(value);
+        this.publish();
+        this.save(this.fields);
+    }
+
+    publish() {
         this.form.setAdditionalSubmitMetadata({fdVerification: {fields: this.fields}});
+    }
+
+    load() {
+        try {
+            return JSON.parse(sessionStorage.getItem(this.storeKey)) || {};
+        } catch (e) {
+            return {};
+        }
+    }
+
+    save(fields) {
+        try {
+            if (fields) {
+                sessionStorage.setItem(this.storeKey, JSON.stringify(fields));
+            } else {
+                sessionStorage.removeItem(this.storeKey);
+            }
+        } catch (e) {
+            // storage unavailable: sources are still sent with this page's submit
+        }
+    }
+
+    static text(value) {
+        return value == null ? '' : String(value);
     }
 
     findField(ref) {
@@ -96,13 +138,71 @@ export default class SubmissionEvidence {
         return found;
     }
 
+    requestVerificationTool() {
+        const service = this.form.properties['fd:verificationService'];
+        return {
+            name: 'request_verification',
+            description: 'Use when fields have properties["fd:verification"] (read-only, filled only by the verifier). '
+                + 'Opens the verifier sign-in in this tab; values already filled are kept. Tell the person to sign in '
+                + 'and approve: the form comes back with those fields filled, then continue and submit.',
+            annotations: {readOnlyHint: false, consequentialHint: true},
+            inputSchema: {
+                type: 'object',
+                properties: {field: {type: 'string', description: 'optional; one approval fills every verified field'}}
+            },
+            execute: async () => {
+                const pending = [];
+                this.form.visit((f) => {
+                    if (f.properties && f.properties['fd:verification'] && SubmissionEvidence.text(f.value) === '') {
+                        pending.push(f.name);
+                    }
+                });
+                if (pending.length === 0) {
+                    return {success: true, status: 'verified', next: 'Verified fields are filled. Continue and submit.'};
+                }
+                // Return to this page: the exported URL may point at the form JSON request instead.
+                const url = new URL(service.authorizeUrl, window.location.href);
+                const query = new URLSearchParams(window.location.search);
+                query.delete('fdv');
+                url.searchParams.set('return', window.location.pathname + (query.toString() ? '?' + query : ''));
+                const approvalUrl = url.href;
+                // Works whatever the page shows (button, link or nothing): keep the filled values, then open sign-in.
+                this.saveDraft();
+                setTimeout(() => window.location.assign(approvalUrl), 300);
+                return {success: true, status: 'sign_in_opening', verifier: service.verifierName,
+                    next: 'This tab is now opening the ' + service.verifierName + ' sign-in page; do not send a link. '
+                        + 'Tell the person to sign in and approve there. The form then reloads with the verified fields '
+                        + 'filled; call get_form_summary and continue.',
+                    fallbackUrl: approvalUrl};
+            }
+        };
+    }
+
+    /** Same storage contract as the container's verification script, which restores the values on return. */
+    saveDraft() {
+        const draft = {};
+        this.form.visit((f) => {
+            const value = f.value;
+            if (!f.isContainer && f.fieldType !== 'button' && f.fieldType !== 'plain-text' && !f.readOnly
+                && !(f.properties && f.properties['fd:verification']) && SubmissionEvidence.text(value) !== '') {
+                draft[f.qualifiedName] = value;
+            }
+        });
+        try {
+            const path = this.element ? this.element.getAttribute('data-cmp-path') : '';
+            sessionStorage.setItem('fdv-draft:' + path, JSON.stringify(draft));
+        } catch (e) {
+            // storage unavailable: the person re-enters the values
+        }
+    }
+
     fillWithSourceTool() {
         return {
             name: 'fill_field_with_source',
             description: 'Use to fill a field AND say where the value came from (a document, the user profile, or your own suggestion). '
-                + 'The source is printed in the Document of Record. If sources disagree, pass all candidate values; set '
+                + 'The source is printed in the Submission Evidence Manifest. If sources disagree, pass all candidate values; set '
                 + 'chosenByPerson=true only after the person picked the value. Read-only (verified) fields are refused: '
-                + 'use the form\'s verify button instead.',
+                + 'call request_verification instead.',
             annotations: {readOnlyHint: false, consequentialHint: true},
             inputSchema: {
                 type: 'object',
@@ -124,7 +224,7 @@ export default class SubmissionEvidence {
                 }
                 if (field.readOnly || field.enabled === false) {
                     return {success: false, error: 'FIELD_NOT_WRITABLE', field: args.field,
-                        next: 'This value can only come from the verifier. Ask the person to use the form\'s verify button.'};
+                        next: 'This value can only come from the verifier. Call request_verification.'};
                 }
                 if (!ORIGINS.includes(args.origin)) {
                     return {success: false, error: `origin must be one of ${ORIGINS.join(', ')}`};

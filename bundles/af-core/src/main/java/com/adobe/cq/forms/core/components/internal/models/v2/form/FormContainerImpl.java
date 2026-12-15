@@ -435,7 +435,8 @@ public class FormContainerImpl extends AbstractContainerImpl implements FormCont
 
     /** Current page path (without the fdv marker) so the verifier sends the browser back here. */
     private String returnParam() {
-        if (request == null) {
+        // Only a page render knows the page; for JSON requests the servlet falls back to the form page.
+        if (request == null || !request.getRequestURI().endsWith(".html")) {
             return "";
         }
         String query = request.getQueryString() == null ? ""

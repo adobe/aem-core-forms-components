@@ -1,0 +1,422 @@
+/*******************************************************************************
+ * Copyright 2026 Adobe
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ ******************************************************************************/
+
+/* Demo theme for the verified-fields sample forms (Aster Health Insurance). */
+
+:root {
+    --fp-brand: #0b3a75;
+    --fp-brand-2: #0f6e8c;
+    --fp-accent: #0e7c66;
+    --fp-text: #1b2433;
+    --fp-muted: #5b6678;
+    --fp-border: #d5dce6;
+    --fp-bg: #f2f5f9;
+    --fp-card: #ffffff;
+    --fp-error: #c4314b;
+    --fp-radius: 10px;
+}
+
+body {
+    margin: 0;
+    background: var(--fp-bg);
+    color: var(--fp-text);
+    font: 15px/1.5 "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.cmp-adaptiveform-container {
+    box-sizing: border-box;
+    max-width: 920px;
+    margin: 32px auto 64px;
+    padding: 0 20px;
+}
+
+.cmp-adaptiveform-container *,
+.cmp-adaptiveform-container *::before,
+.cmp-adaptiveform-container *::after {
+    box-sizing: border-box;
+}
+
+/* 12-column grid driven by the authored layout (cq:responsive widths). */
+.cmp-adaptiveform-container .aem-Grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 20px;
+    row-gap: 18px;
+}
+
+.cmp-adaptiveform-container .aem-Grid::before,
+.cmp-adaptiveform-container .aem-Grid::after { display: none; }
+
+/* Doubled classes outrank the AEM grid's float/width rules. */
+.cmp-adaptiveform-container .aem-Grid.aem-Grid > .aem-GridColumn.aem-GridColumn {
+    grid-column: span 12;
+    float: none;
+    width: auto;
+    min-width: 0;
+    margin: 0;
+}
+.cmp-adaptiveform-container .aem-Grid.aem-Grid > .aem-GridColumn.aem-GridColumn--default--3 { grid-column: span 3; }
+.cmp-adaptiveform-container .aem-Grid.aem-Grid > .aem-GridColumn.aem-GridColumn--default--4 { grid-column: span 4; }
+.cmp-adaptiveform-container .aem-Grid.aem-Grid > .aem-GridColumn.aem-GridColumn--default--6 { grid-column: span 6; }
+.cmp-adaptiveform-container .aem-Grid.aem-Grid > .aem-GridColumn.aem-GridColumn--default--8 { grid-column: span 8; }
+.cmp-adaptiveform-container .aem-Grid.aem-Grid > .aem-GridColumn.aem-GridColumn--default--9 { grid-column: span 9; }
+
+@media (max-width: 720px) {
+    .cmp-adaptiveform-container .aem-Grid.aem-Grid > .aem-GridColumn.aem-GridColumn[class*="aem-GridColumn--default--"] { grid-column: span 12; }
+    .cmp-adaptiveform-container { margin-top: 0; padding: 0 12px; }
+}
+
+/* Header banner: the first text component in the form. */
+.cmp-adaptiveform-container__wrapper > .text:first-child .cmp-adaptiveform-text {
+    padding: 28px 32px;
+    border-radius: 14px;
+    background: linear-gradient(120deg, var(--fp-brand) 0%, var(--fp-brand-2) 100%);
+    color: #fff;
+    box-shadow: 0 8px 24px rgba(11, 58, 117, 0.18);
+}
+
+.cmp-adaptiveform-text h1 {
+    margin: 6px 0 8px;
+    font-size: 28px;
+    line-height: 1.25;
+    font-weight: 700;
+}
+
+.cmp-adaptiveform-text p { margin: 0; }
+
+.cmp-adaptiveform-text .fp-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.92;
+}
+
+.cmp-adaptiveform-text .fp-brand::before {
+    content: "+";
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: #fff;
+    color: var(--fp-brand);
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0;
+}
+
+/* Trust note: the second text component in the form. */
+.cmp-adaptiveform-container__wrapper > .text:nth-child(2) .cmp-adaptiveform-text {
+    position: relative;
+    padding: 14px 18px 14px 52px;
+    border: 1px solid #b9e0d3;
+    border-radius: var(--fp-radius);
+    background: #ecf8f3;
+    color: #134e3f;
+    font-size: 14px;
+}
+
+.cmp-adaptiveform-container__wrapper > .text:nth-child(2) .cmp-adaptiveform-text::before {
+    content: "\2713";
+    position: absolute;
+    left: 16px;
+    top: 14px;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--fp-accent);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+/* Section cards. */
+.cmp-adaptiveform-container [data-cmp-is="adaptiveFormPanel"] {
+    padding: 24px 28px 28px;
+    border: 1px solid var(--fp-border);
+    border-radius: 14px;
+    background: var(--fp-card);
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+
+.cmp-adaptiveform-container .cmp-container__label-container {
+    margin: 0 0 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e8edf3;
+}
+
+.cmp-adaptiveform-container .cmp-container__label-container label.cmp-container__label {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 650;
+    color: var(--fp-brand);
+}
+
+.cmp-adaptiveform-container .cmp-container__questionmark,
+.cmp-adaptiveform-container .cmp-container__shortdescription { display: none; }
+
+.cmp-adaptiveform-container .cmp-container__longdescription {
+    margin: -8px 0 16px;
+    color: var(--fp-muted);
+    font-size: 14px;
+}
+
+.cmp-adaptiveform-container .cmp-container__longdescription p { margin: 0; }
+
+/* Labels. */
+.cmp-adaptiveform-container label[class$="__label"],
+.cmp-adaptiveform-container span[class$="__label"] {
+    display: inline-block;
+    margin-bottom: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--fp-text);
+}
+
+.cmp-adaptiveform-container [data-cmp-required="true"] > [class$="__label-container"] [class$="__label"]::after {
+    content: " *";
+    color: var(--fp-error);
+}
+
+/* Inputs. */
+.cmp-adaptiveform-container input[class$="__widget"]:not([type="checkbox"]):not([type="radio"]),
+.cmp-adaptiveform-container select[class$="__widget"],
+.cmp-adaptiveform-container textarea[class$="__widget"] {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--fp-border);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--fp-text);
+    font: inherit;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.cmp-adaptiveform-container textarea[class$="__widget"] { min-height: 88px; resize: vertical; }
+
+.cmp-adaptiveform-container input[class$="__widget"]:focus,
+.cmp-adaptiveform-container select[class$="__widget"]:focus,
+.cmp-adaptiveform-container textarea[class$="__widget"]:focus {
+    outline: none;
+    border-color: var(--fp-brand-2);
+    box-shadow: 0 0 0 3px rgba(15, 110, 140, 0.18);
+}
+
+.cmp-adaptiveform-container ::placeholder { color: #9aa4b2; }
+
+/* Verified (read-only) fields. */
+.cmp-adaptiveform-container [data-cmp-readonly="true"] input[class$="__widget"] {
+    border-style: dashed;
+    background: #f6f8fb;
+    color: var(--fp-text);
+    font-weight: 600;
+    cursor: not-allowed;
+}
+
+.cmp-adaptiveform-container [data-cmp-readonly="true"]:not([class*="--empty"]) input[class$="__widget"] {
+    border: 1px solid #9fd3c1;
+    background: #f0faf6;
+}
+
+.cmp-adaptiveform-container .cmp-adaptiveform-verify {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 6px;
+    width: auto !important;
+    margin-top: 8px !important;
+    padding: 0 !important;
+    border: 0;
+    background: none;
+    color: var(--fp-brand-2) !important;
+    font-family: inherit;
+    font-size: 13px !important;
+    font-weight: 600;
+    line-height: 1.4;
+    cursor: pointer;
+}
+
+.cmp-adaptiveform-container button.cmp-adaptiveform-verify::before {
+    content: "";
+    width: 14px;
+    height: 14px;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M12%202%204%205v6c0%205%203.4%209.7%208%2011%204.6-1.3%208-6%208-11V5l-8-3zm-1.2%2014.2-3.5-3.5%201.4-1.4%202.1%202.1%204.6-4.6%201.4%201.4-6%206z'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Cpath%20d='M12%202%204%205v6c0%205%203.4%209.7%208%2011%204.6-1.3%208-6%208-11V5l-8-3zm-1.2%2014.2-3.5-3.5%201.4-1.4%202.1%202.1%204.6-4.6%201.4%201.4-6%206z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.cmp-adaptiveform-container button.cmp-adaptiveform-verify:hover { text-decoration: underline; }
+
+.cmp-adaptiveform-container span.cmp-adaptiveform-verify {
+    padding: 2px 10px !important;
+    border-radius: 999px;
+    background: #dcf3ea;
+    color: #0b6b55 !important;
+    cursor: default;
+}
+
+/* Radio group. */
+.cmp-adaptiveform-container fieldset.cmp-adaptiveform-radiobutton {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}
+
+.cmp-adaptiveform-container fieldset.cmp-adaptiveform-radiobutton > legend { padding: 0; }
+
+.cmp-adaptiveform-radiobutton__widget {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.cmp-adaptiveform-radiobutton__option-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 16px;
+    border: 1px solid var(--fp-border);
+    border-radius: 999px;
+    background: #fff;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.cmp-adaptiveform-radiobutton__option-label:has(input:checked) {
+    border-color: var(--fp-brand-2);
+    background: #eaf5f9;
+    color: var(--fp-brand);
+    font-weight: 600;
+}
+
+.cmp-adaptiveform-radiobutton__option__widget { margin: 0; accent-color: var(--fp-brand-2); }
+
+/* Declaration checkbox. */
+.cmp-adaptiveform-checkbox__widget-container {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.cmp-adaptiveform-checkbox__widget {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 2px 0 0;
+    accent-color: var(--fp-brand-2);
+}
+
+.cmp-adaptiveform-container .cmp-adaptiveform-checkbox__widget-container label.cmp-adaptiveform-checkbox__label {
+    margin: 0;
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+/* Errors. */
+.cmp-adaptiveform-container [class$="__errormessage"] {
+    margin-top: 6px;
+    color: var(--fp-error);
+    font-size: 13px;
+}
+
+.cmp-adaptiveform-container [class$="__errormessage"]:empty { display: none; }
+
+.cmp-adaptiveform-container [data-cmp-valid="false"] input[class$="__widget"],
+.cmp-adaptiveform-container [data-cmp-valid="false"] select[class$="__widget"] {
+    border-color: var(--fp-error);
+}
+
+/* Submit. */
+.cmp-adaptiveform-container__wrapper > .button:last-child,
+.cmp-adaptiveform-container__wrapper > .submit:last-child {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.cmp-adaptiveform-button__widget {
+    min-width: 200px;
+    min-height: 48px;
+    padding: 0 28px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--fp-brand);
+    color: #fff;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(11, 58, 117, 0.22);
+    transition: background 0.15s;
+}
+
+.cmp-adaptiveform-button__widget:hover { background: #082c59; }
+
+.cmp-adaptiveform-button__widget:focus-visible {
+    outline: 3px solid rgba(15, 110, 140, 0.35);
+    outline-offset: 2px;
+}
+
+/* Thank-you message. */
+.cmp-adaptiveform-container .tyMessage {
+    padding: 40px 36px;
+    border: 1px solid var(--fp-border);
+    border-radius: 14px;
+    background: var(--fp-card);
+    color: var(--fp-text);
+    text-align: center;
+}
+
+.cmp-adaptiveform-container .tyMessage h2 {
+    margin: 0 0 10px;
+    color: var(--fp-brand);
+    font-size: 24px;
+}
+
+.cmp-adaptiveform-container .tyMessage h2::before {
+    content: "\2713";
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 16px;
+    border-radius: 50%;
+    background: #dcf3ea;
+    color: var(--fp-accent);
+    font-size: 28px;
+}
+
+.cmp-adaptiveform-container .tyMessage p { margin: 0 auto 8px; max-width: 560px; color: var(--fp-muted); }
+
+.cmp-adaptiveform-container .tyMessage a {
+    display: inline-block;
+    margin-top: 16px;
+    padding: 12px 22px;
+    border-radius: 10px;
+    background: var(--fp-brand);
+    color: #fff;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.cmp-adaptiveform-container .tyMessage a:hover { background: #082c59; }

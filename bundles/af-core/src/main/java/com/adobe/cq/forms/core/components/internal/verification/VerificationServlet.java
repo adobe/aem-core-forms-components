@@ -51,7 +51,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * <li>GET op=authorize&amp;return=/path - redirect flow: binds a cookie and redirects to the verifier</li>
  * <li>GET op=status (cookie) or op=status&amp;challenge=... (header X-FD-Verify-Binding)</li>
  * <li>POST op=decide {data, evidence, declaredOrigins} - pre-submit guard preview</li>
- * <li>GET op=dor (.pdf or .json) - Document of Record with Submission Evidence for the browser holding the binding
+ * <li>GET op=dor (.pdf or .json) - Submission Evidence Manifest for the browser holding the binding
  * cookie</li>
  * <li>GET op=verifiers - registry + authoring check for this form</li>
  * </ul>
@@ -98,14 +98,14 @@ public class VerificationServlet extends SlingAllMethodsServlet {
                     Map<String, Object> m = cookie == null ? null : service.getDor(cookie[0], cookie[1]);
                     if (m == null) {
                         throw new VerificationService.VerificationException(404, "NO_DOR",
-                            "No Document of Record for this browser. It is available for 30 minutes after submit.");
+                            "No Submission Evidence Manifest for this browser. It is available for 30 minutes after submit.");
                     }
                     if ("pdf".equals(request.getRequestPathInfo().getExtension())) {
                         byte[] pdf = DorPdf.render(m, title(request.getResource()));
                         response.setContentType("application/pdf");
                         response.setHeader("Cache-Control", "no-store");
                         response.setHeader("Content-Disposition",
-                            "inline; filename=\"document-of-record-" + cookie[0] + ".pdf\"");
+                            "inline; filename=\"submission-evidence-manifest-" + cookie[0] + ".pdf\"");
                         response.setContentLength(pdf.length);
                         response.getOutputStream().write(pdf);
                     } else {

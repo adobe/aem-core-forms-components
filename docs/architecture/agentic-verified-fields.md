@@ -10,7 +10,7 @@ the value must come from a trusted verifier that holds the real record, not from
 
 ## How it works
 
-1. **Author marks a field** (field dialog, *Verification* tab) with an `fd:verification` child node, and picks the
+1. **Author marks a field** (field dialog, *Validation* tab, *Verification* section) with an `fd:verification` child node, and picks the
    verifier on the form container (`fd:verificationConfig` → cloud config under
    `/conf/<site>/settings/cloudconfigs/fd-verification/<name>`; OSGi `HttpFieldVerifier` configs are the fallback):
 
@@ -52,7 +52,7 @@ the value must come from a trusted verifier that holds the real record, not from
      person has not chosen, 409) | `human_review` (`LOW_CONFIDENCE`: confidence below the field's `fd:minConfidence`,
      or amount above `reviewAbove`; accepted and flagged) | `submitted`.
 
-5. **Document of Record with Submission Evidence**: `<container>.fdverify.pdf?op=dor` (linked from the thank-you
+5. **Submission Evidence Manifest**: `<container>.fdverify.pdf?op=dor` (linked from the thank-you
    message) is a PDF with the decision and its reasons, the form data, and a *Submission Evidence* section: per field
    the source (verified / typed by the person / AI assistant / document + ref + confidence / profile / rule / default),
    first → final value, conflicts and who chose, review (`user_reviewed_modified`) and time, plus refused submit
@@ -66,8 +66,12 @@ the value must come from a trusted verifier that holds the real record, not from
    - WebMCP tool `fill_field_with_source(field, value, origin, sourceRef, confidence, candidates, chosenByPerson)`
      lets an agent say where a value came from (`documentExtraction`, `profileLookup`, `assistant`); it refuses
      read-only (verified) fields with `FIELD_NOT_WRITABLE`;
+   - WebMCP tool `request_verification` opens the verifier sign-in in the same tab from the form metadata
+     (`authorizeUrl`), whatever the page shows (button, link or nothing); it saves filled values in the `fdv-draft`
+     storage that the container script restores and returns `status: verified` once every verified field has a value;
    - a person editing an agent value marks it `user_reviewed_modified` and resolves its conflict;
-   - sent as `submitMetadata.fdVerification.fields`. Agents that only drive the DOM (e.g. Claude Cowork) show as
+   - sent as `submitMetadata.fdVerification.fields`, and kept in `sessionStorage` so sources survive the sign-in
+     redirect (restored values keep their original source). Agents that only drive the DOM (e.g. Claude Cowork) show as
      *AI assistant* or *typed*: the browser cannot tell CDP typing from a person.
 
 ## Demo runbook
@@ -81,9 +85,9 @@ the value must come from a trusted verifier that holds the real record, not from
    redeploying all of `it/config` re-applies `org.apache.felix.http.cfg.json`, which can take Jetty down until restart.
 4. Open `/content/forms/af/core-components-it/samples/verification/claim.html`.
 5. Flow: the agent (or person) clicks **Fill with Acme Health Records**, the person signs in and picks the patient,
-   the form returns with the verified fields filled and locked, the agent fills the rest and submits, then downloads the Document of Record.
+   the form returns with the verified fields filled and locked, the agent fills the rest and submits, then downloads the Submission Evidence Manifest.
    Show also:
-   - value changed after verification → submit blocked (409), counted in the Document of Record;
+   - value changed after verification → submit blocked (409), counted in the Submission Evidence Manifest;
    - agent fills Hospital via `fill_field_with_source` (document, 0.87 < `fd:minConfidence` 0.9) → `human_review`;
    - agent reports two emails (`candidates`) → `ask_user` (409) until the person edits the field;
    - same submission replayed → `REPLAY_DETECTED`; submit without sign-in → `VERIFICATION_REQUIRED`;

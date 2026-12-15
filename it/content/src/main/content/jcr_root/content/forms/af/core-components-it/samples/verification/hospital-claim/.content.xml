@@ -1,0 +1,307 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jcr:root xmlns:jcr="http://www.jcp.org/jcr/1.0" xmlns:nt="http://www.jcp.org/jcr/nt/1.0" xmlns:cq="http://www.day.com/jcr/cq/1.0" xmlns:sling="http://sling.apache.org/jcr/sling/1.0" xmlns:fd="http://www.adobe.com/aemfd/fd/1.0"
+          jcr:primaryType="cq:Page">
+    <jcr:content
+            cq:deviceGroups="[mobile/groups/responsive]"
+            cq:template="/conf/core-components-examples/settings/wcm/templates/af-blank-v2"
+            jcr:language="en"
+            jcr:primaryType="cq:PageContent"
+            jcr:title="Hospitalisation claim - Aster Health Insurance"
+            sling:configRef="/conf/forms/core-components-it/samples/verification/claim/"
+            sling:resourceType="forms-components-examples/components/page">
+        <guideContainer
+                fd:version="2.1"
+                fd:verificationConfig="acme"
+                fd:webMcpEnabled="{Boolean}true"
+                jcr:primaryType="nt:unstructured"
+                jcr:title="Hospitalisation reimbursement claim"
+                sling:resourceType="forms-components-examples/components/form/container"
+                actionType="forms-core-components-it/customsubmission/logsubmit"
+                clientLibRef="forms-it.formproof-theme"
+                dorType="none"
+                fieldType="form"
+                schemaType="none"
+                textIsRich="true"
+                thankYouMessage="&lt;h2>Claim received&lt;/h2>&lt;p>Thank you. Your claim has been submitted to Aster Health Insurance. We will email you an update within 2 working days.&lt;/p>&lt;p>&lt;a href=&quot;/content/forms/af/core-components-it/samples/verification/hospital-claim/jcr:content/guideContainer.fdverify.pdf?op=dor&quot; target=&quot;_blank&quot;>Download Submission Evidence Manifest (PDF)&lt;/a>&lt;/p>"
+                thankYouOption="message"
+                title="hospital-claim">
+            <header
+                    jcr:primaryType="nt:unstructured"
+                    jcr:title="Header"
+                    sling:resourceType="forms-components-examples/components/form/text"
+                    fieldType="plain-text"
+                    name="header"
+                    textIsRich="true"
+                    value="&lt;p class=&quot;fp-brand&quot;>Aster Health Insurance&lt;/p>&lt;h1>Hospitalisation reimbursement claim&lt;/h1>&lt;p>Claim back hospital expenses under your Aster health policy. It takes about 3 minutes.&lt;/p>"/>
+            <trustNote
+                    jcr:primaryType="nt:unstructured"
+                    jcr:title="Verified details"
+                    sling:resourceType="forms-components-examples/components/form/text"
+                    fieldType="plain-text"
+                    name="trustNote"
+                    textIsRich="true"
+                    value="&lt;p>&lt;b>Some details come straight from your records.&lt;/b> Policy number, the patient's date of birth and the bill amount are filled by Acme Health Records after you sign in and approve. Nobody can type them, not even an AI assistant.&lt;/p>"/>
+            <policyholder
+                    jcr:primaryType="nt:unstructured"
+                    jcr:title="1. Policyholder"
+                    sling:resourceType="forms-components-examples/components/form/panelcontainer"
+                    fieldType="panel"
+                    name="policyholder">
+                <claimantName
+                        jcr:primaryType="nt:unstructured"
+                        jcr:title="Full name"
+                        sling:resourceType="forms-components-examples/components/form/textinput"
+                        fieldType="text-input"
+                        name="claimantName"
+                        placeholder="As on your policy"
+                        required="{Boolean}true">
+                    <cq:responsive jcr:primaryType="nt:unstructured">
+                        <default jcr:primaryType="nt:unstructured" offset="0" width="6"/>
+                    </cq:responsive>
+                </claimantName>
+                <policyNumber
+                        jcr:primaryType="nt:unstructured"
+                        jcr:title="Policy number"
+                        sling:resourceType="forms-components-examples/components/form/textinput"
+                        fieldType="text-input"
+                        name="policyNumber"
+                        placeholder="Filled by Acme Health Records"
+                        required="{Boolean}true">
+                    <fd:verification
+                            jcr:primaryType="nt:unstructured"
+                            claim="policyNumber"
+                            required="{Boolean}true"
+                            subject="patient"/>
+                    <cq:responsive jcr:primaryType="nt:unstructured">
+                        <default jcr:primaryType="nt:unstructured" offset="0" width="6"/>
+                    </cq:responsive>
+                </policyNumber>
+                <claimantEmail
+                        jcr:primaryType="nt:unstructured"
+                        jcr:title="Email"
+                        sling:resourceType="forms-components-examples/components/form/emailinput"
+                        fieldType="email"
+                        name="claimantEmail"
+                        placeholder="name@example.com"
+                        required="{Boolean}true">
+                    <cq:responsive jcr:primaryType="nt:unstructured">
+                        <default jcr:primaryType="nt:unstructured" offset="0" width="6"/>
+                    </cq:responsive>
+                </claimantEmail>
+                <claimantPhone
+                        jcr:primaryType="nt:unstructured"
+                        jcr:title="Mobile number"
+                        sling:resourceType="forms-components-examples/components/form/telephoneinput"
+                        fieldType="text-input"
+                        name="claimantPhone"
+                        placeholder="+91 98765 43210">
+                    <cq:responsive jcr:primaryType="nt:unstructured">
+                        <default jcr:primaryType="nt:unstructured" offset="0" width="6"/>
+                    </cq:responsive>
+                </claimantPhone>
+            </policyholder>
+            <patient
+                    jcr:primaryType="nt:unstructured"
+                    jcr:title="2. Patient"
+                    sling:resourceType="forms-components-examples/components/form/panelcontainer"
+                    fieldType="panel"
+                    name="patient">
+                <patientName
+                        jcr:primaryType="nt:unstructured"
+                        jcr:title="Patient's full name"
+                        sling:resourceType="forms-components-examples/components/form/textinput"
+                        fieldType="text-input"
+                        name="patientName"
+                        required="{Boolean}true">
+                    <cq:responsive jcr:primaryType="nt:unstructured">
+                        <default jcr:primaryType="nt:unstructured" offset="0" width="6"/>
+                    </cq:responsive>
+                </patientName>
+                <patientRelationship
+                        jcr:primaryType="nt:unstructured"
+                        jcr:title="Relationship to policyholder"
+                        sling:resourceType="forms-components-examples/components/form/dropdown"
+                        enum="[self,parent,spouse,child]"
+                        enumNames="[Self,Parent,Spouse,Child]"
+                        fieldType="drop-down"
+                        name="patientRelationship"
+                        placeholder="Select"
+                        required="{Boolean}true"
+                        type="string">
+                    <cq:responsive jcr:primaryType="nt:unstructured">
+                        <default jcr:primaryType="nt:unstructured" offset="0" width="6"/>
+                    </cq:responsive>
+                </patientRelationship>
+                <patientDob
+                        jcr:primaryType="nt:unstructured"
+                        jcr:title="Patient's date of birth"
+                        sling:resourceType="forms-components-examples/components/form/datepicker"
+                        fieldType="date-input"
+                        name="patientDob"
+                        required="{Boolean}true"
+                        type="string">
+                    <fd:verification
+                            jcr:primaryType="nt:unstructured"
+                            claim="birthDate"
+                            required="{Boolean}true"
+                            subject="patient"/>
+                    <cq:responsive jcr:primaryType="nt:unstructured">
+                        <default jcr:primaryType="nt:unstructured" offset="0" width="6"/>
+                    </cq:responsive>
+                </patientDob>
+            </patient>
+            <hospitalisation
+                    jcr:primaryType="nt:unstructured"
+                    jcr:title="3. Hospital stay"
+                    sling:resourceType="forms-components-examples/components/form/panelcontainer"
+                    fieldType="panel"
+                    name="hospitalisation">
+                <hospitalName
+                        jcr:primaryType="nt:unstructured"
+                        jcr:title="Hospital name"
+                        sling:resourceType="forms-components-examples/components/form/textinput"
+                        fd:minConfidence="{Double}0.9"
+                        fieldType="text-input"
+                        name="hospitalName"
+                        required="{Boolean}true"/>
+                <admissionDate
+                        jcr:primaryType="nt:unstructured"
+                        jcr:title="Admission date"
+                        sling:resourceType="forms-components-examples/components/form/datepicker"
+                        fieldType="date-input"
+                        name="admissionDate"
+                        required="{Boolean}true"
+                        type="string">
+                    <cq:responsive jcr:primaryType="nt:unstructured">
+                        <default jcr:primaryType="nt:unstructured" offset="0" width="6"/>
+                    </cq:responsive>
+                </admissionDate>
+                <dischargeDate
+                        jcr:primaryType="nt:unstructured"
+                        jcr:title="Discharge date"
+                        sling:resourceType="forms-components-examples/components/form/datepicker"
+                        fieldType="date-input"
+                        name="dischargeDate"
+                        type="string">
+                    <cq:responsive jcr:primaryType="nt:unstructured">
+                        <default jcr:primaryType="nt:unstructured" offset="0" width="6"/>
+                    </cq:responsive>
+                </dischargeDate>
+                <treatmentType
+                        jcr:primaryType="nt:unstructured"
+                        jcr:title="Type of treatment"
+                        sling:resourceType="forms-components-examples/components/form/radiobutton"
+                        enum="[medical,surgical,daycare]"
+                        enumNames="[Medical,Surgical,Day care]"
+                        fieldType="radio-group"
+                        name="treatmentType"
+                        orientation="horizontal"
+                        type="string"/>
+                <diagnosis
+                        jcr:primaryType="nt:unstructured"
+                        jcr:title="Reason for admission"
+                        sling:resourceType="forms-components-examples/components/form/textinput"
+                        fieldType="multiline-input"
+                        multiLine="true"
+                        name="diagnosis"
+                        placeholder="For example: chest pain, observation for 2 days"/>
+            </hospitalisation>
+            <claim
+                    jcr:primaryType="nt:unstructured"
+                    jcr:title="4. Claim amount"
+                    sling:resourceType="forms-components-examples/components/form/panelcontainer"
+                    fieldType="panel"
+                    name="claim">
+                <claimAmount
+                        jcr:primaryType="nt:unstructured"
+                        jcr:title="Hospital bill amount (INR)"
+                        sling:resourceType="forms-components-examples/components/form/numberinput"
+                        fieldType="number-input"
+                        name="claimAmount"
+                        placeholder="Filled by Acme Health Records"
+                        required="{Boolean}true"
+                        type="number">
+                    <fd:verification
+                            jcr:primaryType="nt:unstructured"
+                            claim="billedAmount"
+                            required="{Boolean}true"
+                            reviewAbove="{Long}100000"
+                            subject="patient"/>
+                    <cq:responsive jcr:primaryType="nt:unstructured">
+                        <default jcr:primaryType="nt:unstructured" offset="0" width="6"/>
+                    </cq:responsive>
+                </claimAmount>
+            </claim>
+            <payout
+                    jcr:primaryType="nt:unstructured"
+                    jcr:title="5. Payout account"
+                    sling:resourceType="forms-components-examples/components/form/panelcontainer"
+                    description="&lt;p>Leave blank to be paid into the bank account on your policy.&lt;/p>"
+                    fieldType="panel"
+                    name="payout">
+                <accountHolder
+                        jcr:primaryType="nt:unstructured"
+                        jcr:title="Account holder name"
+                        sling:resourceType="forms-components-examples/components/form/textinput"
+                        fieldType="text-input"
+                        name="accountHolder">
+                    <cq:responsive jcr:primaryType="nt:unstructured">
+                        <default jcr:primaryType="nt:unstructured" offset="0" width="6"/>
+                    </cq:responsive>
+                </accountHolder>
+                <accountNumber
+                        jcr:primaryType="nt:unstructured"
+                        jcr:title="Account number"
+                        sling:resourceType="forms-components-examples/components/form/textinput"
+                        fieldType="text-input"
+                        name="accountNumber">
+                    <cq:responsive jcr:primaryType="nt:unstructured">
+                        <default jcr:primaryType="nt:unstructured" offset="0" width="6"/>
+                    </cq:responsive>
+                </accountNumber>
+                <ifsc
+                        jcr:primaryType="nt:unstructured"
+                        jcr:title="IFSC code"
+                        sling:resourceType="forms-components-examples/components/form/textinput"
+                        fieldType="text-input"
+                        name="ifsc"
+                        placeholder="ABCD0123456">
+                    <cq:responsive jcr:primaryType="nt:unstructured">
+                        <default jcr:primaryType="nt:unstructured" offset="0" width="6"/>
+                    </cq:responsive>
+                </ifsc>
+            </payout>
+            <declarationPanel
+                    jcr:primaryType="nt:unstructured"
+                    jcr:title="6. Declaration"
+                    sling:resourceType="forms-components-examples/components/form/panelcontainer"
+                    fieldType="panel"
+                    name="declarationPanel">
+                <declaration
+                        jcr:primaryType="nt:unstructured"
+                        jcr:title="I confirm the details in this claim are true and complete, and I authorise Aster Health Insurance to check them with the hospital."
+                        sling:resourceType="forms-components-examples/components/form/checkbox"
+                        checkedValue="true"
+                        fieldType="checkbox"
+                        name="declaration"
+                        required="{Boolean}true"
+                        type="string"/>
+            </declarationPanel>
+            <submit
+                    jcr:primaryType="nt:unstructured"
+                    jcr:title="Submit claim"
+                    sling:resourceType="forms-components-examples/components/form/actions/submit"
+                    buttonType="submit"
+                    dorExclusion="true"
+                    fieldType="button"
+                    name="submit">
+                <fd:events
+                        jcr:primaryType="nt:unstructured"
+                        click="[submitForm('custom:submitSuccess')]"/>
+            </submit>
+            <fd:events
+                    jcr:primaryType="nt:unstructured"
+                    submitError="[defaultSubmitErrorHandler('Submission failed.')]"/>
+        </guideContainer>
+    </jcr:content>
+</jcr:root>

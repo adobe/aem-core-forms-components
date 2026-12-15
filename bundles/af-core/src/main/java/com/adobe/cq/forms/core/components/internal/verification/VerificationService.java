@@ -52,7 +52,7 @@ import static com.adobe.cq.forms.core.components.internal.verification.Verificat
  * <li>{@link #status} pulls the verifier's signed result, checks iss/aud/requestId/exp/jti and mints one ES256 evidence
  * token per field (value hash, not the value).</li>
  * <li>{@link #decide} is the submission guard: blocked &gt; ask_user &gt; human_review &gt; submitted, plus the
- * Submission Evidence printed in the Document of Record.</li>
+ * Submission Evidence printed in the Submission Evidence Manifest.</li>
  * </ol>
  * Demo only: all state is in memory (single instance, lost on restart).
  */
@@ -82,7 +82,7 @@ public class VerificationService {
                 return size() > MAX_MANIFESTS;
             }
         });
-    /** Refused submit attempts per submission reference, shown in the Document of Record. */
+    /** Refused submit attempts per submission reference, shown in the Submission Evidence Manifest. */
     private final Map<String, List<Map<String, Object>>> blockedAttempts = Collections
         .synchronizedMap(new LinkedHashMap<String, List<Map<String, Object>>>() {
             private static final long serialVersionUID = 1L;
@@ -530,6 +530,8 @@ public class VerificationService {
             fr.put("origin", "verified".equals(assurance) ? "backendVerified" : "unverified");
             fr.put("assurance", assurance);
             fr.put("verifier", r.getVerifierId());
+            FieldVerifier fv = registry == null ? null : registry.get(container, r.getVerifierId());
+            fr.put("verifierName", fv == null ? r.getVerifierId() : fv.getDisplayName());
             fr.put("claim", r.getClaim());
             if (ev != null) {
                 fr.put("evidenceRef", ev.get("jti"));
@@ -653,7 +655,7 @@ public class VerificationService {
             JsonNode c = client == null ? null : client.get(f.getKey());
             if (v != null) {
                 line.put("category", "verified".equals(v.get("assurance")) ? "verified" : "unverified");
-                line.put("source", v.get("verifier"));
+                line.put("source", v.get("verifierName"));
                 line.put("at", v.get("verifiedAt"));
                 line.put("trust", "server-attested");
             } else if (value.isEmpty()) {
@@ -831,7 +833,7 @@ public class VerificationService {
     }
 
     /**
-     * Lets only the browser that submitted download the Document of Record.
+     * Lets only the browser that submitted download the Submission Evidence Manifest.
      *
      * @param ref
      *            submission reference
