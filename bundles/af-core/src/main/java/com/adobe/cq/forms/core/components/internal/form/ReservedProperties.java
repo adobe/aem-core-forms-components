@@ -56,6 +56,9 @@ public final class ReservedProperties {
     public static final String PN_DOR_TEMPLATE_TYPE = "fd:formType";
     public static final String PN_TOOLTIP_VISIBLE = "tooltipVisible";
     public static final String PN_TYPE = "type";
+    public static final String PN_CHART_TYPE = "fd:chartType";
+    public static final String PN_X_AXIS_DATA_REF = "fd:xAxisDataRef";
+    public static final String PN_Y_AXIS_DATA_REF = "fd:yAxisDataRef";
     public static final String PN_DOR_TEMPLATE_REF = "dorTemplateRef";
     public static final String PN_DOR_TYPE = "dorType";
     public static final String PN_VALIDATION_EXPRESSION = "validationExpression";
@@ -90,6 +93,8 @@ public final class ReservedProperties {
     public static final String PN_MAXIMUM_DATE_TIME = "maximumDateTime";
     public static final String PN_MAXIMUM = "maximum";
     public static final String PN_MINIMUM = "minimum";
+    public static final String PN_STEP = "fd:step";
+    public static final String PN_SHOW_INPUT = "fd:showInput";
     public static final String PN_EXCLUSIVE_MINIMUM = "exclusiveMinimum";
     public static final String PN_EXCLUSIVE_MAXIMUM = "exclusiveMaximum";
     public static final String PN_EXCLUDE_MINIMUM = "excludeMinimum";

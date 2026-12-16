@@ -1,0 +1,19 @@
+{
+  "id": "rich-label-chart",
+  "fieldType": "chart",
+  "name": "richLabelChart",
+  "label": {
+    "visible": false,
+    "value": "<b>Transaction Summary</b>",
+    "richText": true
+  },
+  "events": {
+    "custom:setProperty": [
+      "$event.payload"
+    ]
+  },
+  "properties": {
+    "fd:path": "/content/chart-with-rich-label"
+  },
+  ":type": "core/fd/components/form/chart/v1/chart"
+}

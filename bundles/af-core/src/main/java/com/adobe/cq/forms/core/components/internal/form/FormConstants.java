@@ -59,6 +59,9 @@ public final class FormConstants {
     /** The resource type for number input v1 */
     public static final String RT_FD_FORM_NUMBER_INPUT_V1 = RT_FD_FORM_PREFIX + "numberinput/v1/numberinput";
 
+    /** The resource type for slider v1 */
+    public static final String RT_FD_FORM_SLIDER_V1 = RT_FD_FORM_PREFIX + "slider/v1/slider";
+
     /** The resource type for drop down v1 */
     public static final String RT_FD_FORM_DROP_DOWN_V1 = RT_FD_FORM_PREFIX + "dropdown/v1/dropdown";
 
@@ -108,6 +111,9 @@ public final class FormConstants {
 
     /** The resource type for image v1 */
     public static final String RT_FD_FORM_IMAGE_V1 = RT_FD_FORM_PREFIX + "image/v1/image";
+
+    /** Model-only chart resource type; no authorable component or HTML rendition is registered. */
+    public static final String RT_FD_FORM_CHART_V1 = RT_FD_FORM_PREFIX + "chart/v1/chart";
 
     /** The resource type for title v1 */
     public static final String RT_FD_FORM_TITLE_V1 = RT_FD_FORM_PREFIX + "title/v1/title";
