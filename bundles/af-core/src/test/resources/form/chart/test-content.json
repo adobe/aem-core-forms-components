@@ -1,0 +1,31 @@
+{
+  "chart": {
+    "jcr:primaryType": "nt:unstructured",
+    "sling:resourceType": "core/fd/components/form/chart/v1/chart",
+    "id": "transaction-chart",
+    "name": "transactionChart",
+    "fieldType": "chart",
+    "jcr:title": "Transaction Summary",
+    "hideTitle": false,
+    "fd:chartType": "line",
+    "fd:xAxisDataRef": "$.transactiondata.transactionTypeSummary[*].transactionType",
+    "fd:yAxisDataRef": "$.transactiondata.transactionTypeSummary[*].transactionCount",
+    "customChartMetadata": "preserved",
+    "dorExclusion": true
+  },
+  "chart-with-rich-label": {
+    "jcr:primaryType": "nt:unstructured",
+    "sling:resourceType": "core/fd/components/form/chart/v1/chart",
+    "id": "rich-label-chart",
+    "name": "richLabelChart",
+    "jcr:title": "<b>Transaction Summary</b>",
+    "hideTitle": true,
+    "isTitleRichText": true
+  },
+  "unconfigured-chart": {
+    "jcr:primaryType": "nt:unstructured",
+    "sling:resourceType": "core/fd/components/form/chart/v1/chart",
+    "id": "unconfigured-chart",
+    "name": "unconfiguredChart"
+  }
+}

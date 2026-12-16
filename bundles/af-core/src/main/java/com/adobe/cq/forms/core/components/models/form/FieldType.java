@@ -36,6 +36,7 @@ public enum FieldType {
     FORM("form"),
     CHECKBOX_GROUP("checkbox-group"),
     IMAGE("image"),
+    CHART("chart"),
     TELEPHONE("tel"),
     PASSWORD("password"),
     DATETIME_INPUT("datetime-input"),
