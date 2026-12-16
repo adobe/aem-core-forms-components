@@ -92,15 +92,14 @@ public class VerificationService {
                 return size() > MAX_MANIFESTS;
             }
         });
-    private final Map<String, String> dorOwners = Collections
-        .synchronizedMap(new LinkedHashMap<String, String>() {
-            private static final long serialVersionUID = 1L;
+    private final Map<String, String> dorOwners = Collections.synchronizedMap(new LinkedHashMap<String, String>() {
+        private static final long serialVersionUID = 1L;
 
-            @Override
-            protected boolean removeEldestEntry(Map.Entry<String, String> eldest) {
-                return size() > MAX_MANIFESTS;
-            }
-        });
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, String> eldest) {
+            return size() > MAX_MANIFESTS;
+        }
+    });
     private static final String REQ_ATTR_VERIFIED = VerificationService.class.getName() + ".verified";
     private LongSupplier clock = System::currentTimeMillis;
 
@@ -168,6 +167,7 @@ public class VerificationService {
     /**
      * @param form
      *            form container
+     * 
      * @return verifiers used by the form
      */
     @NotNull
@@ -180,6 +180,7 @@ public class VerificationService {
      *            form container
      * @param rule
      *            field rule
+     * 
      * @return authoring problem or null
      */
     @Nullable
@@ -200,7 +201,9 @@ public class VerificationService {
      *            values the agent/user proposed (recorded, compared, never trusted)
      * @param returnUrl
      *            page URL for the consent page's "return" link
+     * 
      * @return challenge info for the page runtime (includes the binding secret)
+     * 
      * @throws VerificationException
      *             on invalid input or verifier failure
      */
@@ -221,7 +224,8 @@ public class VerificationService {
         FieldVerificationRule first = selected.get(0);
         String subject = registry.subjectFor(container, first);
         for (FieldVerificationRule r : selected) {
-            if (!r.getVerifierId().equals(first.getVerifierId()) || !registry.subjectFor(container, r).equals(subject)) {
+            if (!r.getVerifierId().equals(first.getVerifierId())
+                || !registry.subjectFor(container, r).equals(subject)) {
                 throw new VerificationException(400, "MIXED_VERIFIERS",
                     "Fields use different verifiers or subjects. Request them separately.");
             }
@@ -259,8 +263,7 @@ public class VerificationService {
         Challenge ch = new Challenge(EvidenceSigner.newId("ch_"), EvidenceSigner.newId("bk_"), container.getPath(),
             selected, proposedCopy, verifier, now + CHALLENGE_TTL_MS);
         try {
-            FieldVerifier.StartResult sr = verifier.start(ch.id, title, subject, claims, ch.expiresAt,
-                returnUrl);
+            FieldVerifier.StartResult sr = verifier.start(ch.id, title, subject, claims, ch.expiresAt, returnUrl);
             ch.verifierRequestId = sr.getVerifierRequestId();
             ch.consentUrl = sr.getConsentUrl();
         } catch (IOException e) {
@@ -289,7 +292,9 @@ public class VerificationService {
      *            challenge id
      * @param binding
      *            binding secret returned by {@link #start}
+     * 
      * @return state, and per-field values + evidence tokens once verified
+     * 
      * @throws VerificationException
      *             if unknown or not owned by the caller
      */
@@ -436,6 +441,7 @@ public class VerificationService {
      *            true when called from the real submit: consumes evidence and stores the manifest
      * @param submissionRef
      *            client reference for later manifest retrieval
+     * 
      * @return {decision, reasons, manifest}
      */
     @NotNull
@@ -446,7 +452,8 @@ public class VerificationService {
     }
 
     /**
-     * Same as {@link #decide(Resource, JsonNode, List, Map, boolean, String)} with client context for the Submission Evidence.
+     * Same as {@link #decide(Resource, JsonNode, List, Map, boolean, String)} with client context for the Submission
+     * Evidence.
      *
      * @param container
      *            form container
@@ -462,6 +469,7 @@ public class VerificationService {
      *            true when called from the real submit
      * @param submissionRef
      *            client reference for later manifest retrieval
+     * 
      * @return {decision, reasons, manifest}
      */
     @NotNull
@@ -488,17 +496,13 @@ public class VerificationService {
             Object submitted = valueNode == null || valueNode.isNull() ? null
                 : valueNode.isNumber() ? valueNode.numberValue() : valueNode.asText();
             String normalized = ValueNormalizer.normalize(r.getValueType(), submitted);
+            // People may type verified fields themselves: missing, expired or edited evidence is recorded as
+            // "not verified" in the evidence manifest instead of blocking the submission.
             String assurance;
             if (ev == null) {
-                assurance = "none";
-                if (r.isRequired()) {
-                    blocked = true;
-                    reasons.add(reason(r, CODE_VERIFICATION_REQUIRED, "not verified yet."));
-                }
+                assurance = normalized == null ? "none" : ASSURANCE_SELF_ENTERED;
             } else if (num(ev.get("exp")) < now) {
                 assurance = "expired";
-                blocked = true;
-                reasons.add(reason(r, CODE_EVIDENCE_EXPIRED, "verification expired. Verify again."));
             } else if (commit && usedEvidenceJti.containsKey(str(ev.get("jti")))) {
                 assurance = "replayed";
                 blocked = true;
@@ -512,8 +516,6 @@ public class VerificationService {
             } else if (normalized == null
                 || !EvidenceSigner.safeEquals(EvidenceSigner.sha256Hex(normalized), str(ev.get("valueHash")))) {
                 assurance = "changed";
-                blocked = true;
-                reasons.add(reason(r, CODE_VALUE_CHANGED, "value differs from the verified value."));
             } else {
                 assurance = "verified";
                 toConsume.add(str(ev.get("jti")));
@@ -631,9 +633,9 @@ public class VerificationService {
     }
 
     /**
-     * Submission Evidence: one line per form field with its value and where it came from. Verified values come from
-     * the server; origin, source, confidence, first value and review state are reported by the browser. Adds "ask the
-     * user" for unresolved source conflicts and "human review" for low-confidence values nobody edited.
+     * Submission Evidence: one line per form field with its value and where it came from. Verified values come from the
+     * server; origin, source, confidence, first value and review state are reported by the browser. Adds "ask the user"
+     * for unresolved source conflicts and "human review" for low-confidence values nobody edited.
      */
     private static List<Map<String, Object>> evidence(Resource container, @Nullable JsonNode data,
         List<Map<String, Object>> verifiedRecords, @Nullable Map<String, Object> declared,
@@ -655,6 +657,10 @@ public class VerificationService {
             JsonNode c = client == null ? null : client.get(f.getKey());
             if (v != null) {
                 line.put("category", "verified".equals(v.get("assurance")) ? "verified" : "unverified");
+                line.put("assurance", v.get("assurance"));
+                if (!"verified".equals(v.get("assurance")) && c != null && c.isObject()) {
+                    putText(line, "reportedOrigin", c.path("origin"));
+                }
                 line.put("source", v.get("verifierName"));
                 line.put("at", v.get("verifiedAt"));
                 line.put("trust", "server-attested");
@@ -735,8 +741,8 @@ public class VerificationService {
         return m;
     }
 
-    private static final List<String> RECEIPT_DECLARED = java.util.Arrays.asList("prefilled", "calculated",
-        "default", "agentEntered", "userTyped");
+    private static final List<String> RECEIPT_DECLARED = java.util.Arrays.asList("prefilled", "calculated", "default",
+        "agentEntered", "userTyped");
 
     /** calculated (has a value rule), default (equals the authored default) or entered (person or assistant). */
     private static String serverCategory(@Nullable Resource field, String value) {
@@ -765,8 +771,8 @@ public class VerificationService {
             }
             String name = c.getValueMap().get("name", String.class);
             String type = c.getValueMap().get("fieldType", "");
-            if (name != null && !type.isEmpty() && !java.util.Arrays.asList("panel", "button", "plain-text", "form",
-                "image").contains(type)) {
+            if (name != null && !type.isEmpty()
+                && !java.util.Arrays.asList("panel", "button", "plain-text", "form", "image").contains(type)) {
                 out.putIfAbsent(name, c.getValueMap().get("jcr:title", name));
                 res.putIfAbsent(name, c);
             }
@@ -779,6 +785,7 @@ public class VerificationService {
      *
      * @param request
      *            request
+     * 
      * @return {challengeId, binding} or null
      */
     @Nullable
@@ -788,8 +795,10 @@ public class VerificationService {
             return null;
         }
         for (Cookie c : cookies) {
-            if (BINDING_COOKIE.equals(c.getName()) && c.getValue() != null && c.getValue().matches("[\\w-]{8,100}\\.[\\w-]{8,100}")) {
-                return new String[] { StringUtils.substringBefore(c.getValue(), "."), StringUtils.substringAfter(c.getValue(), ".") };
+            if (BINDING_COOKIE.equals(c.getName()) && c.getValue() != null
+                && c.getValue().matches("[\\w-]{8,100}\\.[\\w-]{8,100}")) {
+                return new String[] { StringUtils.substringBefore(c.getValue(), "."),
+                    StringUtils.substringAfter(c.getValue(), ".") };
             }
         }
         return null;
@@ -800,6 +809,7 @@ public class VerificationService {
      *
      * @param request
      *            request
+     * 
      * @return field name to {name, status, value, verifier, evidence}
      */
     @NotNull
@@ -849,6 +859,7 @@ public class VerificationService {
      *            submission reference (challenge id from the cookie)
      * @param binding
      *            binding secret from the cookie
+     * 
      * @return manifest or null when not owned by the caller
      */
     @Nullable
@@ -860,6 +871,7 @@ public class VerificationService {
     /**
      * @param ref
      *            submission reference
+     * 
      * @return stored manifest or null
      */
     @Nullable

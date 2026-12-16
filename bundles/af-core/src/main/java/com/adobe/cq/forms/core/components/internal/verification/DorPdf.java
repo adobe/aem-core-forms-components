@@ -32,8 +32,8 @@ import org.jetbrains.annotations.NotNull;
 
 /**
  * Renders a small, dependency-free Submission Evidence Manifest PDF (A4, Helvetica): a header with the guard decision,
- * a summary of where values came from, and one row per field with its value, source and how far it can be trusted.
- * Used where the AEM DoR service is not available; in production the same evidence goes into the form's DoR.
+ * a summary of where values came from, and one row per field with its value, source and how far it can be trusted. Used
+ * where the AEM DoR service is not available; in production the same evidence goes into the form's DoR.
  */
 final class DorPdf {
 
@@ -59,10 +59,10 @@ final class DorPdf {
 
     /** Helvetica glyph widths (1/1000 em) for characters 32..126. */
     private static final int[] HELV = { 278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278,
-        556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667,
-        611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278,
-        278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556,
-        333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584 };
+        556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722,
+        667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667,
+        611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556,
+        556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584 };
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm 'UTC'", Locale.ENGLISH)
         .withZone(ZoneOffset.UTC);
@@ -80,13 +80,32 @@ final class DorPdf {
         }
     }
 
+    private static final List<String> AI_ORIGINS = java.util.Arrays.asList("assistant", "documentExtraction",
+        "profileLookup");
+
+    private static String unverifiedLabel(String assurance) {
+        switch (assurance) {
+            case "changed":
+                return "Edited after verification, not verified";
+            case "expired":
+                return "Verification expired, not verified";
+            case "not_found":
+                return "Issuer had no record, not verified";
+            default:
+                return "Self-entered, not verified";
+        }
+    }
+
     private static Origin origin(String category, Map<?, ?> r) {
         String src = text(r, "source");
         switch (category) {
             case "verified":
                 return new Origin("verified", "Verified by " + StringUtils.defaultIfEmpty(src, "issuer"));
             case "unverified":
-                return new Origin("other", "Not verified");
+                if (AI_ORIGINS.contains(text(r, "reportedOrigin"))) {
+                    return new Origin("ai", "Entered by AI assistant, not verified");
+                }
+                return new Origin("person", unverifiedLabel(text(r, "assurance")));
             case "assistant":
             case "agentEntered":
                 return new Origin("ai", "Entered by AI assistant" + (src.isEmpty() ? "" : " (" + src + ")"));
@@ -168,7 +187,8 @@ final class DorPdf {
         }
         String decision = text(m, "decision");
         String status = "submitted".equals(decision) ? "Accepted"
-            : "human_review".equals(decision) ? "Accepted, pending human review"
+            : "human_review".equals(decision)
+                ? "Accepted, pending human review"
                 : StringUtils.capitalize(decision.replace('_', ' '));
         String[][] meta = { { "Reference", text(m, "submissionRef") }, { "Status", status },
             { "Submitted", when(text(m, "decidedAt")) }, { "Field sources", String.join(", ", sources) } };
@@ -217,8 +237,7 @@ final class DorPdf {
                 label.set(2, fit(label.get(2) + " ...", 9, false, W_FIELD));
             }
             String shown = "true".equals(text(r, "value")) ? "Yes"
-                : "false".equals(text(r, "value")) ? "No"
-                    : StringUtils.defaultIfEmpty(text(r, "value"), "-");
+                : "false".equals(text(r, "value")) ? "No" : StringUtils.defaultIfEmpty(text(r, "value"), "-");
             List<String> value = wrap(shown, 9, false, W_VALUE);
             List<String> source = wrap(og.label, 9, false, W_SOURCE);
             String detail = details(r, cat, proofIds.get(text(r, "field")));
@@ -337,8 +356,7 @@ final class DorPdf {
     private static String trustLabel(String trust) {
         String t = trust.toLowerCase(Locale.ENGLISH);
         return t.contains("attested") ? "Server-attested"
-            : t.startsWith("server") ? "Server-observed"
-                : "Browser-reported";
+            : t.startsWith("server") ? "Server-observed" : "Browser-reported";
     }
 
     /** The document: pages plus the running footer. */
@@ -358,8 +376,8 @@ final class DorPdf {
         float newPage() {
             page = new Page();
             pages.add(page);
-            page.text(M, PAGE_H - 46, 9, false, MUTED, fit("Submission Evidence Record - " + title + " (continued)", 9,
-                false, CONTENT_W));
+            page.text(M, PAGE_H - 46, 9, false, MUTED,
+                fit("Submission Evidence Record - " + title + " (continued)", 9, false, CONTENT_W));
             page.rect(M, PAGE_H - 56, CONTENT_W, 0.6f, LINE_C);
             return PAGE_H - 76;
         }
@@ -388,8 +406,9 @@ final class DorPdf {
             for (int i = 0; i < pages.size(); i++) {
                 Page p = pages.get(i);
                 p.rect(M, M + 16, CONTENT_W, 0.6f, LINE_C);
-                p.text(M, M, 7.5f, false, MUTED, fit("Generated by AEM Forms on " + generatedAt + "   \u00b7   Reference " + ref,
-                    7.5f, false, CONTENT_W - 70));
+                p.text(M, M, 7.5f, false, MUTED,
+                    fit("Generated by AEM Forms on " + generatedAt + "   \u00b7   Reference " + ref, 7.5f, false,
+                        CONTENT_W - 70));
                 String n = "Page " + (i + 1) + " of " + pages.size();
                 p.text(PAGE_W - M - width(n, 7.5f, false), M, 7.5f, false, MUTED, n);
             }

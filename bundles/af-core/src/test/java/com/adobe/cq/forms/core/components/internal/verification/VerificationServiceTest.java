@@ -98,11 +98,25 @@ public class VerificationServiceTest {
     }
 
     @Test
-    void blocksWithoutEvidence() throws Exception {
+    void selfEnteredValuesAreLabelledNotBlocked() throws Exception {
         Map<String, Object> out = service.decide(form, data("1958-03-14", "HLT-5678-2026", 4200),
             Collections.emptyList(), null, false, null);
-        assertEquals(VerificationConstants.DECISION_BLOCKED, out.get("decision"));
-        assertEquals(3, ((List<?>) out.get("reasons")).size());
+        assertEquals(VerificationConstants.DECISION_SUBMITTED, out.get("decision"), String.valueOf(out.get("reasons")));
+        List<?> records = (List<?>) ((Map<?, ?>) ((Map<?, ?>) out.get("manifest")).get("manifest"))
+            .get("verifiedFields");
+        assertEquals(3, records.size());
+        records.forEach(
+            r -> assertEquals(VerificationConstants.ASSURANCE_SELF_ENTERED, ((Map<?, ?>) r).get("assurance")));
+
+        JsonNode typedByAgent = MAPPER.readTree("{\"fields\":{\"policyNumber\":{\"origin\":\"assistant\"}}}");
+        Map<String, Object> agent = service.decide(form, data("1958-03-14", "HLT-5678-2026", 4200),
+            Collections.emptyList(), null, typedByAgent, false, null);
+        String lines = String
+            .valueOf(((Map<?, ?>) ((Map<?, ?>) agent.get("manifest")).get("manifest")).get("evidence"));
+        assertTrue(lines.contains("reportedOrigin=assistant"), lines);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> record = (Map<String, Object>) agent.get("manifest");
+        assertTrue(DorPdf.render(record, "Claim").length > 0);
     }
 
     @Test
@@ -122,8 +136,10 @@ public class VerificationServiceTest {
     void evidenceListsCategoriesAndBlockedAttempts() throws Exception {
         List<String> evidence = verify(4200);
         String ref = "sub-test-0002";
-        assertEquals(VerificationConstants.DECISION_BLOCKED,
-            service.decide(form, data("1958-03-14", "HLT-5678-2026", 4500), evidence, null, true, ref).get("decision"));
+        service.decide(form, data("1958-03-14", "HLT-5678-2026", 4200), evidence, null, true, null);
+        assertEquals(VerificationConstants.DECISION_BLOCKED, service
+            .decide(form, data("1958-03-14", "HLT-5678-2026", 4200), evidence, null, true, ref).get("decision"));
+        evidence = verify(4200);
         Map<String, Object> origins = new java.util.HashMap<>();
         origins.put("claimantName", "agentEntered");
         JsonNode ctx = MAPPER.readTree("{\"aiAgent\":true,\"events\":[{\"type\":\"edit_attempt\"}]}");
@@ -162,21 +178,26 @@ public class VerificationServiceTest {
     }
 
     @Test
-    void changedValueIsBlocked() throws Exception {
+    void changedValueIsLabelledNotVerified() throws Exception {
         List<String> evidence = verify(4200);
         Map<String, Object> out = service.decide(form, data("1958-03-14", "HLT-5678-2026", 4500), evidence, null, false,
             null);
-        assertEquals(VerificationConstants.DECISION_BLOCKED, out.get("decision"));
-        assertTrue(out.get("reasons").toString().contains(VerificationConstants.CODE_VALUE_CHANGED));
+        assertEquals(VerificationConstants.DECISION_SUBMITTED, out.get("decision"));
+        assertTrue(verifiedFields(out).contains("assurance=changed"), verifiedFields(out));
     }
 
     @Test
-    void expiredEvidenceIsBlocked() throws Exception {
+    void expiredEvidenceIsLabelledNotVerified() throws Exception {
         List<String> evidence = verify(4200);
         now.addAndGet(VerificationConstants.EVIDENCE_TTL_MS + 1);
         Map<String, Object> out = service.decide(form, data("1958-03-14", "HLT-5678-2026", 4200), evidence, null, false,
             null);
-        assertTrue(out.get("reasons").toString().contains(VerificationConstants.CODE_EVIDENCE_EXPIRED));
+        assertEquals(VerificationConstants.DECISION_SUBMITTED, out.get("decision"));
+        assertTrue(verifiedFields(out).contains("assurance=expired"), verifiedFields(out));
+    }
+
+    private static String verifiedFields(Map<String, Object> out) {
+        return String.valueOf(((Map<?, ?>) ((Map<?, ?>) out.get("manifest")).get("manifest")).get("verifiedFields"));
     }
 
     @Test
@@ -201,13 +222,14 @@ public class VerificationServiceTest {
     }
 
     @Test
-    void exportsPolicyAndForcesReadOnlyWhenToggleOn() {
+    void exportsPolicyAndKeepsFieldEditableWhenToggleOn() {
         System.setProperty(FeatureToggleConstants.FT_AGENT_VERIFIED_FIELDS, "true");
         DatePicker dob = Utils.getComponentUnderTest(FORM + "/panel/patientDob", DatePicker.class, context);
-        assertTrue(dob.isReadOnly());
+        assertFalse(dob.isReadOnly());
         Map<?, ?> policy = (Map<?, ?>) dob.getProperties().get(VerificationConstants.FD_VERIFICATION);
         assertEquals("birthDate", policy.get("claim"));
         assertEquals(Boolean.FALSE, policy.get("agentWritable"));
+        assertEquals(Boolean.TRUE, policy.get("userWritable"));
         TextInput name = Utils.getComponentUnderTest(FORM + "/claimantName", TextInput.class, context);
         assertFalse(name.isReadOnly());
         FormContainer container = Utils.getComponentUnderTest(FORM, FormContainer.class, context);

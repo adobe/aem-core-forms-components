@@ -41,16 +41,15 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * <li>POST {@code ?op=response&tx=} - wallet {@code direct_post} with {@code vp_token} / {@code error}</li>
  * <li>GET {@code ?op=consent&tx=} - page that sends the person to their wallet, then back to the form</li>
  * <li>GET {@code ?op=state&tx=} - polled by the consent page</li>
+ * <li>GET {@code ?op=done&fdv=} - where the wallet sends the browser when the form waits in-page</li>
  * </ul>
- * The referrer filter (and, if enabled for anonymous requests, the CSRF filter) must exclude this path, because
- * wallets post without a Referer or CSRF token.
+ * The referrer filter (and, if enabled for anonymous requests, the CSRF filter) must exclude this path, because wallets
+ * post without a Referer or CSRF token.
  */
 @Component(
     service = Servlet.class,
-    property = {
-        "sling.servlet.paths=" + OpenId4VpFieldVerifier.ENDPOINT_PATH,
-        "sling.servlet.methods=GET",
-        "sling.servlet.methods=POST",
+    property = { "sling.servlet.paths=" + OpenId4VpFieldVerifier.ENDPOINT_PATH,
+        "sling.servlet.methods=GET", "sling.servlet.methods=POST",
         "sling.auth.requirements=-" + OpenId4VpFieldVerifier.ENDPOINT_PATH })
 public class OpenId4VpServlet extends SlingAllMethodsServlet {
 
@@ -111,10 +110,16 @@ public class OpenId4VpServlet extends SlingAllMethodsServlet {
                         + "Go back to the form and start again.</p>");
                     return;
                 }
-                response.setHeader("X-Frame-Options", "DENY");
+                // The form shows this page in an in-page dialog, so only the same origin may frame it.
+                response.setHeader("X-Frame-Options", "SAMEORIGIN");
+                response.setHeader("Content-Security-Policy", "frame-ancestors 'self'");
                 write(response, 200, "text/html", html);
                 return;
             }
+            case "done":
+                response.setHeader("X-Frame-Options", "SAMEORIGIN");
+                write(response, 200, "text/html", OpenId4VpFieldVerifier.donePage(request.getParameter("fdv")));
+                return;
             case "state":
                 json(response, 200, OpenId4VpFieldVerifier.browserState(tx));
                 return;

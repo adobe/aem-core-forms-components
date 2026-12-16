@@ -13,8 +13,9 @@
   ~ See the License for the specific language governing permissions and
   ~ limitations under the License.
   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/-->
-<!--/* Per-field "Verify" buttons for agent-verified fields. One approval fills every verified field; values the user
-       already typed are kept in sessionStorage across the redirect and restored when the form comes back. */-->
+<!--/* "Verified by" badges for agent-verified fields. There is no button: people type these fields, and an AI
+       assistant fills them through the request_verification WebMCP tool (wallet approval in an in-page dialog).
+       When the redirect fallback was used, values typed before it are restored from sessionStorage. */-->
 <script>
 (function () {
     var note = document.currentScript && document.currentScript.previousElementSibling;
@@ -23,26 +24,9 @@
     }
     var form = note.closest("form");
     var split = function (s) { return (s || "").split(",").filter(Boolean); };
-    var names = split(note.getAttribute("data-cmp-verification-fields"));
     var verified = split(note.getAttribute("data-cmp-verified-fields"));
     var verifier = note.getAttribute("data-cmp-verifier");
-    var authorizeUrl = note.getAttribute("data-cmp-authorize-url");
     var storeKey = "fdv-draft:" + form.getAttribute("data-cmp-path");
-
-    function saveDraft() {
-        var bridge = window.guideBridge;
-        if (!bridge || !bridge.isConnected()) {
-            return;
-        }
-        var draft = {};
-        bridge.getFormModel().visit(function (f) {
-            if (f.fieldType && ["button", "plain-text", "panel", "form"].indexOf(f.fieldType) < 0 && names.indexOf(f.name) < 0
-                && f.value !== null && f.value !== undefined && f.value !== "") {
-                draft[f.qualifiedName] = f.value;
-            }
-        });
-        try { sessionStorage.setItem(storeKey, JSON.stringify(draft)); } catch (e) { /* storage unavailable */ }
-    }
 
     function restoreDraft() {
         var raw = null;
@@ -62,33 +46,29 @@
     }
 
     function decorate() {
-        names.forEach(function (name) {
+        verified.forEach(function (name) {
             var input = form.querySelector('[name="' + name.replace(/"/g, '\\"') + '"]');
             var wrapper = input && (input.closest("[data-cmp-is]") || input.parentElement);
             if (!wrapper || wrapper.querySelector(".cmp-adaptiveform-verify")) {
                 return;
             }
-            var el;
-            if (verified.indexOf(name) >= 0) {
-                el = document.createElement("span");
-                el.textContent = "\u2713 Verified by " + verifier;
-                el.style.cssText = "display:inline-block;margin-top:4px;font-size:13px;color:#2d7d46";
-            } else {
-                el = document.createElement("button");
-                el.type = "button";
-                el.textContent = "Verify with " + verifier;
-                el.title = "Fills all wallet-verified fields in this form with one approval";
-                el.style.cssText = "width:auto;margin-top:4px;padding:4px 10px;font-size:13px;cursor:pointer";
-                el.addEventListener("click", function () {
-                    saveDraft();
-                    location.href = authorizeUrl;
-                });
-            }
+            var el = document.createElement("span");
+            el.textContent = "\u2713 Verified by " + verifier;
+            el.style.cssText = "display:inline-block;margin-top:4px;font-size:13px;color:#2d7d46";
             el.className = "cmp-adaptiveform-verify";
             el.setAttribute("data-cmp-verify-field", name);
             wrapper.appendChild(el);
         });
     }
+
+    // A person editing a verified value makes it self-entered: drop the badge.
+    form.addEventListener("input", function (e) {
+        var wrapper = e.target && e.target.closest && e.target.closest("[data-cmp-is]");
+        var badge = wrapper && wrapper.querySelector(".cmp-adaptiveform-verify");
+        if (badge && e.isTrusted) {
+            badge.remove();
+        }
+    }, true);
 
     if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", function () { decorate(); restoreDraft(); });

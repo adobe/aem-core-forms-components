@@ -119,7 +119,7 @@ public final class FeatureToggleConstants {
 
     /**
      * Hackathon / demo: agent-verified fields. When enabled, fields with a {@code fd:verification} child export
-     * {@code properties["fd:verification"]} and are read-only, the form exports {@code fd:verificationService}, and the
+     * {@code properties["fd:verification"]} (people may type them, agents fill them through the wallet), the form exports {@code fd:verificationService}, and the
      * verification servlets and submit guard are active. Placeholder id, not a product toggle.
      * <p>
      * System property: same name; set to {@code "true"} to enable.

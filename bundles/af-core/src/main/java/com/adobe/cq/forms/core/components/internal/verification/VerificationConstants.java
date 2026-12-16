@@ -56,9 +56,9 @@ public final class VerificationConstants {
     public static final String DECISION_ASK_USER = "ask_user";
     public static final String DECISION_BLOCKED = "blocked";
 
-    public static final String CODE_VERIFICATION_REQUIRED = "VERIFICATION_REQUIRED";
-    public static final String CODE_EVIDENCE_EXPIRED = "EVIDENCE_EXPIRED";
-    public static final String CODE_VALUE_CHANGED = "VALUE_CHANGED_AFTER_VERIFICATION";
+    /** Assurance of a verified field whose value the person typed themselves, without wallet evidence. */
+    public static final String ASSURANCE_SELF_ENTERED = "self_entered";
+
     public static final String CODE_CLAIM_NOT_AVAILABLE = "CLAIM_NOT_AVAILABLE";
     public static final String CODE_HIGH_VALUE = "HIGH_VALUE";
     public static final String CODE_REPLAY_DETECTED = "REPLAY_DETECTED";

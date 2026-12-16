@@ -68,6 +68,7 @@ public final class FieldVerificationRule {
      *
      * @param field
      *            field resource
+     * 
      * @return the rule or {@code null} if the field has no complete {@code fd:verification} child
      */
     @Nullable
@@ -115,6 +116,7 @@ public final class FieldVerificationRule {
      *
      * @param container
      *            form container resource
+     * 
      * @return rules in document order
      */
     @NotNull
@@ -158,6 +160,7 @@ public final class FieldVerificationRule {
     /**
      * @param verifierName
      *            display name of the verifier, if known
+     * 
      * @return the JSON object exported to the runtime as {@code properties["fd:verification"]}
      */
     @NotNull
@@ -170,11 +173,12 @@ public final class FieldVerificationRule {
         }
         m.put("claim", claim);
         m.put("subject", getSubject());
-        m.put("mode", "verifier-fills");
+        m.put("mode", "agent-must-verify");
         m.put("agentWritable", false);
-        m.put("userWritable", false);
-        m.put("how", "Only the trusted verifier can set this value after the user approves. "
-            + "Call request_verification for this field and give the user the approval link.");
+        m.put("userWritable", true);
+        m.put("how", "Do not type this value. Call request_verification: it asks the person to approve in their "
+            + "digital wallet and fills the verified value. People may type it themselves; then it is recorded as "
+            + "self-entered and not verified.");
         if (reviewAbove != null) {
             m.put("reviewAbove", reviewAbove);
         }

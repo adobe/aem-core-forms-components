@@ -76,8 +76,8 @@ public class OpenId4VpFieldVerifierTest {
         props.put("vct", VCT);
         props.put("issuerJwks", "{\"keys\":[" + MAPPER.writeValueAsString(jwk(issuerKey, "k1")) + "]}");
         props.put("claims", new String[] { "birthDate", "policyNumber", "billedAmount" });
-        props.put("claimPaths", new String[] { "birthDate=birth_date", "policyNumber=policy.number",
-            "billedAmount=billed_amount" });
+        props.put("claimPaths",
+            new String[] { "birthDate=birth_date", "policyNumber=policy.number", "billedAmount=billed_amount" });
         props.put("walletUrl", "http://localhost:8790");
         props.put("subjects", new String[] { "patient" });
         VerifierRegistry registry = new VerifierRegistry();
@@ -96,10 +96,15 @@ public class OpenId4VpFieldVerifierTest {
     void walletPresentationFillsVerifiedFields() throws Exception {
         Map<String, Object> started = start();
         String consent = (String) started.get("consentUrl");
-        assertTrue(consent.startsWith("http://localhost:4504" + OpenId4VpFieldVerifier.ENDPOINT_PATH + "?op=consent&tx="));
+        assertTrue(
+            consent.startsWith("http://localhost:4504" + OpenId4VpFieldVerifier.ENDPOINT_PATH + "?op=consent&tx="));
         String tx = consent.substring(consent.indexOf("tx=") + 3);
         assertTrue(OpenId4VpFieldVerifier.consentPage(tx).contains("http://localhost:8790/authorize?client_id="));
         assertTrue(OpenId4VpFieldVerifier.consentPage(tx).contains("<svg"), "QR code for cross-device scanning");
+        assertTrue(OpenId4VpFieldVerifier.consentPage(tx).contains("a.target='_blank'"),
+            "wallet opens in a new tab when framed");
+        assertTrue(OpenId4VpFieldVerifier.donePage("approved").contains("Verified"));
+        assertFalse(OpenId4VpFieldVerifier.donePage("<x>").contains("<x>"));
 
         JsonNode req = requestObject(tx);
         assertEquals("redirect_uri:" + req.path("response_uri").asText(), req.path("client_id").asText());
@@ -167,9 +172,10 @@ public class OpenId4VpFieldVerifierTest {
         Map<String, String> params = new HashMap<>();
         params.put("state", requestObject(tx).path("state").asText());
         params.put("error", "access_denied");
-        assertEquals(RETURN + "?fdv=denied", OpenId4VpFieldVerifier.handleResponse(tx, params).getBody().get("redirect_uri"));
-        assertEquals("denied", service.status((String) started.get("challengeId"), (String) started.get("binding"))
-            .get("state"));
+        assertEquals(RETURN + "?fdv=denied",
+            OpenId4VpFieldVerifier.handleResponse(tx, params).getBody().get("redirect_uri"));
+        assertEquals("denied",
+            service.status((String) started.get("challengeId"), (String) started.get("binding")).get("state"));
     }
 
     // ---- test wallet ----
@@ -222,7 +228,8 @@ public class OpenId4VpFieldVerifierTest {
         String presentation = sd + sign("{\"alg\":\"ES256\",\"typ\":\"kb+jwt\"}", kb, deviceKey);
         Map<String, String> params = new HashMap<>();
         params.put("state", req.path("state").asText());
-        params.put("vp_token", MAPPER.writeValueAsString(Collections.singletonMap("cred", Arrays.asList(presentation))));
+        params.put("vp_token",
+            MAPPER.writeValueAsString(Collections.singletonMap("cred", Arrays.asList(presentation))));
         return params;
     }
 

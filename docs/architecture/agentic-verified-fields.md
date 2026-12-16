@@ -19,17 +19,18 @@ the value must come from a trusted verifier that holds the real record, not from
        required="{Boolean}true" claim="birthDate" subject="patient" reviewAbove="{Long}100000"/>
    ```
 
-2. **What the agent sees** (toggle on). Server-rendered, plus a small inline script for the buttons and the source-capture script (step 6):
-   - field: `properties["fd:verification"]` in the form JSON, and the field is forced `readOnly`.
+2. **What the agent sees** (toggle on). Server-rendered, plus a small inline script for the badges and the source-capture script (step 6):
+   - field: `properties["fd:verification"]` in the form JSON (`mode: "agent-must-verify"`, `userWritable: true`,
+     `agentWritable: false`). The field stays editable: a person may type the value; an agent must call
+     `request_verification`.
    - form: `properties["fd:verificationService"]` (endpoint, verifier name, labels, `fieldNames`, `verifiedFieldNames`,
      `authorizeUrl`, `dorUrl`).
    - HTML: a visually hidden note (`.cmp-adaptiveform-container__verification`, `data-cmp-verification-status`) with a
-     **Fill with *<verifier>*** link for agents and screen readers, and a **Verify with *<verifier>*** button under each
-     verified field (`container/v2/container/verification.html`). Any button starts one approval that fills all of them;
-     afterwards each field shows "✓ Verified by …". Values typed elsewhere are kept in `sessionStorage` across the
-     redirect and restored on return.
+     **Fill with *<verifier>*** link for agents and screen readers. There is no per-field button; verified fields show
+     "✓ Verified by …" (`container/v2/container/verification.html`), removed when the person edits the value.
+     Values typed before a redirect sign-in are kept in `sessionStorage` and restored on return.
 
-3. **Sign-in by redirect** (how real "Sign in with X" flows work):
+3. **Sign-in by redirect** (fallback; the WebMCP tool uses the in-page flow in step 6):
    - `GET <container>.fdverify.json?op=authorize&return=<page>` starts a challenge, sets the HttpOnly
      `fdv-binding` cookie (30 min) and redirects to the verifier's consent page.
    - The person signs in to the verifier and approves. The verifier redirects back with `?fdv=approved`, only to
@@ -42,13 +43,14 @@ the value must come from a trusted verifier that holds the real record, not from
    - `VerificationServlet` (`fdverify` selector): GET `authorize`, `status`, `dor` (`.pdf`/`.json`), `keys`,
      `verifiers`; POST `start`, `decide`.
    - `VerificationService`: matches submitted values to signed, single-use, time-limited evidence.
-   - `SubmitGateFilter`: blocks submits to `/adobe/forms/af/submit/*` that lack valid evidence (HTTP 409:
-     `VERIFICATION_REQUIRED`, `VALUE_CHANGED_AFTER_VERIFICATION`, `REPLAY_DETECTED`).
+   - `SubmitGateFilter`: checks submits to `/adobe/forms/af/submit/*`. Verified fields without valid evidence are not
+     blocked; they are labelled in the manifest (`assurance`: `self_entered`, `changed`, `expired`; with
+     `reportedOrigin` when the browser saw an AI assistant type it). Replayed evidence is blocked (409 `REPLAY_DETECTED`).
      The 409 body uses the runtime's `SSV_VALIDATION_ERROR` format, so a form with the default submit error handler
-     (`submitError="[defaultSubmitErrorHandler(...)]"`) shows the reasons and the "Fill with …" instruction.
+     (`submitError="[defaultSubmitErrorHandler(...)]"`) shows the reasons.
      It is an OSGi HTTP Whiteboard filter on the `com.adobe.aem.adobeapi` context, because the product
      submit servlet is a whiteboard servlet and Sling filters never see it.
-   - Decision (worst wins): `blocked` (verifier rules above) | `ask_user` (`SOURCE_CONFLICT`: sources disagree and the
+   - Decision (worst wins): `blocked` (replay) | `ask_user` (`SOURCE_CONFLICT`: sources disagree and the
      person has not chosen, 409) | `human_review` (`LOW_CONFIDENCE`: confidence below the field's `fd:minConfidence`,
      or amount above `reviewAbove`; accepted and flagged) | `submitted`.
 
@@ -65,10 +67,13 @@ the value must come from a trusted verifier that holds the real record, not from
    - trusted DOM input → *typed by the person*; untrusted DOM events or scripts → *AI assistant*; value rule → *rule*;
    - WebMCP tool `fill_field_with_source(field, value, origin, sourceRef, confidence, candidates, chosenByPerson)`
      lets an agent say where a value came from (`documentExtraction`, `profileLookup`, `assistant`); it refuses
-     read-only (verified) fields with `FIELD_NOT_WRITABLE`;
-   - WebMCP tool `request_verification` opens the verifier sign-in in the same tab from the form metadata
-     (`authorizeUrl`), whatever the page shows (button, link or nothing); it saves filled values in the `fdv-draft`
-     storage that the container script restores and returns `status: verified` once every verified field has a value;
+     verified fields with `VERIFICATION_REQUIRED`;
+   - WebMCP tool `request_verification` does the whole verification in the page: POST `op=start` (sets the binding
+     cookie; sends the Granite CSRF token when available), shows the consent page in an in-page dialog (QR code and
+     wallet link; the wallet opens in a new tab and returns to `/bin/forms/fdverify/openid4vp?op=done`), polls
+     `op=status` with the binding header, then fills every verified field, adds the badges, sends the evidence tokens as
+     `submitMetadata.fdVerification.evidence` and returns `status: verified`. The call waits until the person approves,
+     cancels, or the request expires. No reload, so values already filled stay;
    - a person editing an agent value marks it `user_reviewed_modified` and resolves its conflict;
    - sent as `submitMetadata.fdVerification.fields`, and kept in `sessionStorage` so sources survive the sign-in
      redirect (restored values keep their original source). Agents that only drive the DOM (e.g. Claude Cowork) show as
@@ -84,13 +89,13 @@ the value must come from a trusted verifier that holds the real record, not from
    On an already-running local AEM, prefer installing only the new configs and the demo form via Package Manager:
    redeploying all of `it/config` re-applies `org.apache.felix.http.cfg.json`, which can take Jetty down until restart.
 4. Open `/content/forms/af/core-components-it/samples/verification/claim.html`.
-5. Flow: the agent (or person) clicks **Fill with Acme Health Records**, the person signs in and picks the patient,
-   the form returns with the verified fields filled and locked, the agent fills the rest and submits, then downloads the Submission Evidence Manifest.
+5. Flow: the agent calls `request_verification`, the person approves in the in-page dialog, the verified fields are
+   filled in place, the agent fills the rest and submits, then downloads the Submission Evidence Manifest.
    Show also:
-   - value changed after verification → submit blocked (409), counted in the Submission Evidence Manifest;
+   - value changed after verification → accepted, labelled "Edited after verification, not verified";
    - agent fills Hospital via `fill_field_with_source` (document, 0.87 < `fd:minConfidence` 0.9) → `human_review`;
    - agent reports two emails (`candidates`) → `ask_user` (409) until the person edits the field;
-   - same submission replayed → `REPLAY_DETECTED`; submit without sign-in → `VERIFICATION_REQUIRED`;
+   - same submission replayed → `REPLAY_DETECTED`; typed without verification → "Self-entered, not verified";
    - amount above 100000 → `human_review`.
 
 Demo data (fictional): Suresh Mehta (parent), DOB 1958-03-14, policy HLT-5678-2026, bill 4200 at City Care Hospital.
@@ -101,7 +106,7 @@ A verifier cloud configuration with `type="openid4vp"` makes AEM itself the Open
 verification service is needed. The person presents a digital credential (SD-JWT VC) from their wallet and AEM checks
 it (`OpenId4VpFieldVerifier`, `SdJwtVerifier`, `OpenId4VpServlet`).
 
-- Flow: **Fill with …** → `op=authorize` (binding cookie as before) → AEM consent page
+- Flow: `request_verification` (in-page dialog) or **Fill with …** (`op=authorize`) → AEM consent page
   (`/bin/forms/fdverify/openid4vp?op=consent`) with an **Open wallet** link and the `openid4vp://` URI → the wallet
   fetches the unsigned request object (`client_id=redirect_uri:<response_uri>`, `nonce`, `state`, DCQL query) and posts
   `vp_token` with `direct_post` → AEM checks it and sends the browser back to the form with `fdv=approved`.

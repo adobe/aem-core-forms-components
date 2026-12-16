@@ -178,17 +178,11 @@ public abstract class AbstractFieldImpl extends AbstractBaseImpl implements Fiel
     @Override
     @Nullable
     public Boolean isReadOnly() {
-        if (isVerifierOnly()) {
-            return Boolean.TRUE;
-        }
         return readOnly != null ? readOnly : Boolean.FALSE;
     }
 
     @JsonProperty("readOnly")
     public Boolean getReadOnlyIfPresent() {
-        if (isVerifierOnly()) {
-            return Boolean.TRUE;
-        }
         return readOnly;
     }
 
@@ -208,7 +202,7 @@ public abstract class AbstractFieldImpl extends AbstractBaseImpl implements Fiel
     }
 
     /**
-     * Fields that require verification can only be set by the trusted verifier, so they are always read-only.
+     * Fields that require verification: people may type them, agents fill them through the verifier.
      */
     private boolean isVerifierOnly() {
         if (!ComponentUtils.isToggleEnabled(FeatureToggleConstants.FT_AGENT_VERIFIED_FIELDS)) {

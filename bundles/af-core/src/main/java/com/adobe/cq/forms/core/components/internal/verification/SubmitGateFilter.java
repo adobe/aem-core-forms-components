@@ -58,8 +58,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  */
 @Component(
     service = Filter.class,
-    property = {
-        "osgi.http.whiteboard.filter.pattern=/forms/af/submit/*",
+    property = { "osgi.http.whiteboard.filter.pattern=/forms/af/submit/*",
         "osgi.http.whiteboard.context.select=(osgi.http.whiteboard.context.name=com.adobe.aem.adobeapi)",
         "service.ranking:Integer=1000" })
 public class SubmitGateFilter implements Filter {
@@ -148,8 +147,8 @@ public class SubmitGateFilter implements Filter {
     }
 
     /**
-     * Adds the runtime's server-side validation format so the form's default submit error handler shows the reasons
-     * and how to fix them (the form's verifier link) to the person or agent filling the form.
+     * Adds the runtime's server-side validation format so the form's default submit error handler shows the reasons and
+     * how to fix them (the form's verifier link) to the person or agent filling the form.
      */
     private void addInlineErrors(Map<String, Object> body, Resource container, Object reasons) {
         if (!(reasons instanceof List)) {
@@ -169,8 +168,8 @@ public class SubmitGateFilter implements Filter {
             }
         }
         if (verifierIssue) {
-            errors.add(Collections.singletonMap("message", "Typed values are not accepted for these fields. Use \"Fill with "
-                + verifier + "\" at the top of the form, sign in there and approve; the form returns with them filled."));
+            errors.add(Collections.singletonMap("message", "Verify these details again with " + verifier
+                + " (an AI assistant can call request_verification), or type them yourself."));
         }
         body.put("errorType", "SSV_VALIDATION_ERROR");
         body.put("errors", errors);
@@ -234,7 +233,8 @@ public class SubmitGateFilter implements Filter {
             if (part == null || part.getSize() > MAX_PART_BYTES) {
                 return null;
             }
-            return org.apache.commons.io.IOUtils.toString(part.getInputStream(), java.nio.charset.StandardCharsets.UTF_8);
+            return org.apache.commons.io.IOUtils.toString(part.getInputStream(),
+                java.nio.charset.StandardCharsets.UTF_8);
         } catch (IOException | ServletException | IllegalStateException e) {
             LOG.debug("Submission guard: could not read part {}", name, e);
             return null;

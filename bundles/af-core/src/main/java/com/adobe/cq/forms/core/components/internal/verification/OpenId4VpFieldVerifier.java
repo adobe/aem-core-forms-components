@@ -61,8 +61,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * </ul>
  * Cloud configuration ({@code type=openid4vp}): {@code issuer}, {@code issuerJwks} (inline JWKS JSON) or
  * {@code issuerJwksUrl}, {@code vct}, {@code claims}, {@code claimPaths} ({@code claim=path.to.value}),
- * {@code walletUrl}, optional {@code publicUrl}, {@code audience}, {@code displayName}, {@code subjects}.
- * Transactions are kept in memory (single instance demo limitation).
+ * {@code walletUrl}, optional {@code publicUrl}, {@code audience}, {@code displayName}, {@code subjects}. Transactions
+ * are kept in memory (single instance demo limitation).
  */
 public class OpenId4VpFieldVerifier implements FieldVerifier {
 
@@ -112,8 +112,8 @@ public class OpenId4VpFieldVerifier implements FieldVerifier {
         volatile String outcome;
         volatile byte[] payload;
 
-        Txn(String id, OpenId4VpFieldVerifier verifier, String requestId, String title, List<Map<String, String>> claims,
-            String endpoint, String returnUrl, long expiresAt) {
+        Txn(String id, OpenId4VpFieldVerifier verifier, String requestId, String title,
+            List<Map<String, String>> claims, String endpoint, String returnUrl, long expiresAt) {
             this.id = id;
             this.verifier = verifier;
             this.requestId = requestId;
@@ -184,6 +184,7 @@ public class OpenId4VpFieldVerifier implements FieldVerifier {
      *            verifier id (cloud configuration name)
      * @param props
      *            configuration properties
+     * 
      * @return verifier
      */
     @NotNull
@@ -194,6 +195,7 @@ public class OpenId4VpFieldVerifier implements FieldVerifier {
     /**
      * @param props
      *            configuration properties
+     * 
      * @return null when complete, otherwise what is missing
      */
     @Nullable
@@ -201,7 +203,8 @@ public class OpenId4VpFieldVerifier implements FieldVerifier {
         if (StringUtils.isBlank(str(props.get("issuer"), null))) {
             return "issuer";
         }
-        if (StringUtils.isBlank(str(props.get("issuerJwks"), null)) && StringUtils.isBlank(str(props.get("issuerJwksUrl"), null))) {
+        if (StringUtils.isBlank(str(props.get("issuerJwks"), null))
+            && StringUtils.isBlank(str(props.get("issuerJwksUrl"), null))) {
             return "issuerJwks or issuerJwksUrl";
         }
         if (StringUtils.isBlank(str(props.get("vct"), null))) {
@@ -290,6 +293,7 @@ public class OpenId4VpFieldVerifier implements FieldVerifier {
     /**
      * @param txId
      *            transaction id
+     * 
      * @return unsigned request object (JWT, {@code alg=none}) or null if unknown/answered
      */
     @Nullable
@@ -308,8 +312,9 @@ public class OpenId4VpFieldVerifier implements FieldVerifier {
         req.put("dcql_query", t.verifier.dcql(t.claims));
         try {
             Base64.Encoder enc = Base64.getUrlEncoder().withoutPadding();
-            return enc.encodeToString("{\"alg\":\"none\",\"typ\":\"oauth-authz-req+jwt\"}".getBytes(StandardCharsets.UTF_8))
-                + "." + enc.encodeToString(MAPPER.writeValueAsBytes(req)) + ".";
+            return enc.encodeToString(
+                "{\"alg\":\"none\",\"typ\":\"oauth-authz-req+jwt\"}".getBytes(StandardCharsets.UTF_8)) + "."
+                + enc.encodeToString(MAPPER.writeValueAsBytes(req)) + ".";
         } catch (JsonProcessingException e) {
             throw new IllegalStateException(e);
         }
@@ -340,6 +345,7 @@ public class OpenId4VpFieldVerifier implements FieldVerifier {
      *            transaction id from the response URI
      * @param params
      *            form parameters: state and vp_token, or error
+     * 
      * @return status and JSON body for the wallet
      */
     @NotNull
@@ -496,6 +502,7 @@ public class OpenId4VpFieldVerifier implements FieldVerifier {
     /**
      * @param txId
      *            transaction id
+     * 
      * @return {@code pending | done | failed | expired} and, when finished, where to send the browser
      */
     @NotNull
@@ -515,6 +522,7 @@ public class OpenId4VpFieldVerifier implements FieldVerifier {
     /**
      * @param txId
      *            transaction id
+     * 
      * @return consent page HTML or null if unknown
      */
     @Nullable
@@ -527,7 +535,8 @@ public class OpenId4VpFieldVerifier implements FieldVerifier {
         String query = "client_id=" + enc(t.clientId()) + "&request_uri=" + enc(t.requestUri);
         StringBuilder items = new StringBuilder();
         for (Map<String, String> c : t.claims) {
-            items.append("<li>").append(html(StringUtils.defaultString(c.get("label"), c.get("claim")))).append("</li>");
+            items.append("<li>").append(html(StringUtils.defaultString(c.get("label"), c.get("claim"))))
+                .append("</li>");
         }
         String walletLink = StringUtils.isBlank(v.walletUrl) ? null : v.walletUrl + "/authorize?" + query;
         // Cross-device: the phone opens the web wallet link when one is configured, otherwise the openid4vp:// URI.
@@ -537,20 +546,41 @@ public class OpenId4VpFieldVerifier implements FieldVerifier {
             + "<style>body{font-family:system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 16px;line-height:1.5}"
             + "a.btn{display:inline-block;font-size:16px;padding:10px 18px;border-radius:8px;background:#1473e6;color:#fff;"
             + "text-decoration:none}code{word-break:break-all;font-size:12px}.muted{color:#666}</style></head><body>"
-            + "<h1>Verify with your wallet</h1>"
-            + "<p><strong>" + html(t.title) + "</strong> asks " + html(v.displayName)
-            + " to confirm these details from your digital credential:</p><ul>" + items + "</ul>"
-            + (walletLink == null ? "" : "<p><a class=\"btn\" href=\"" + html(walletLink) + "\">Open wallet</a></p>")
+            + "<h1>Verify with your wallet</h1>" + "<p><strong>" + html(t.title) + "</strong> asks "
+            + html(v.displayName) + " to confirm these details from your digital credential:</p><ul>" + items
+            + "</ul>"
+            + (walletLink == null ? ""
+                : "<p><a class=\"btn\" href=\"" + html(walletLink) + "\">Open wallet</a></p>")
             + (qr == null ? "" : "<p class=\"muted\">Or scan with your phone:</p><p id=\"qr\">" + qr + "</p>")
-            + "<p class=\"muted\">Using a wallet app on your phone? Open this link there:</p>"
-            + "<p><code>" + html("openid4vp://?" + query) + "</code></p>"
+            + "<p class=\"muted\">Using a wallet app on your phone? Open this link there:</p>" + "<p><code>"
+            + html("openid4vp://?" + query) + "</code></p>"
             + "<p id=\"st\" class=\"muted\" role=\"status\">Waiting for your wallet&hellip;</p>"
             + "<script>(function(){var u=" + jsString(ENDPOINT_PATH + "?op=state&tx=" + t.id) + ";"
+            // In the form's in-page dialog, the wallet opens in a new tab so the form keeps waiting.
+            + "if(window.top!==window){var a=document.querySelector('a.btn');if(a){a.target='_blank';a.rel='noopener';}}"
             + "function poll(){fetch(u,{cache:'no-store'}).then(function(r){return r.json();}).then(function(s){"
             + "if(s.redirect){location.replace(s.redirect);return;}"
             + "if(s.state==='expired'){document.getElementById('st').textContent='This request expired. Go back to the form and start again.';return;}"
             + "setTimeout(poll,2000);}).catch(function(){setTimeout(poll,4000);});}poll();})();</script>"
             + "</body></html>";
+    }
+
+    /**
+     * @param outcome
+     *            {@code fdv} outcome the wallet redirect carries
+     * 
+     * @return page shown in the tab the wallet returns to when the form is waiting in-page
+     */
+    @NotNull
+    public static String donePage(@Nullable String outcome) {
+        boolean ok = "approved".equals(outcome);
+        String msg = ok ? "Verified. Your details were sent to the form." : "Verification was not completed.";
+        return "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
+            + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>" + html(msg)
+            + "</title>"
+            + "<style>body{font-family:system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 16px;"
+            + "line-height:1.5}</style></head><body><h1>" + (ok ? "&#10003; " : "") + html(msg) + "</h1>"
+            + "<p>You can close this tab and return to the form.</p></body></html>";
     }
 
     // ---- helpers ----

@@ -51,16 +51,15 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * <li>GET op=authorize&amp;return=/path - redirect flow: binds a cookie and redirects to the verifier</li>
  * <li>GET op=status (cookie) or op=status&amp;challenge=... (header X-FD-Verify-Binding)</li>
  * <li>POST op=decide {data, evidence, declaredOrigins} - pre-submit guard preview</li>
- * <li>GET op=dor (.pdf or .json) - Submission Evidence Manifest for the browser holding the binding
- * cookie</li>
+ * <li>GET op=dor (.pdf or .json) - Submission Evidence Manifest for the browser holding the binding cookie</li>
  * <li>GET op=verifiers - registry + authoring check for this form</li>
  * </ul>
  */
 @Component(
     service = Servlet.class,
     property = { "sling.servlet.resourceTypes=" + FormConstants.RT_FD_FORM_CONTAINER_V2,
-        "sling.servlet.selectors=" + VerificationConstants.SELECTOR_VERIFY, "sling.servlet.extensions=json", "sling.servlet.extensions=pdf",
-        "sling.servlet.methods=GET", "sling.servlet.methods=POST" })
+        "sling.servlet.selectors=" + VerificationConstants.SELECTOR_VERIFY, "sling.servlet.extensions=json",
+        "sling.servlet.extensions=pdf", "sling.servlet.methods=GET", "sling.servlet.methods=POST" })
 public class VerificationServlet extends SlingAllMethodsServlet {
 
     private static final long serialVersionUID = 1L;
@@ -151,8 +150,11 @@ public class VerificationServlet extends SlingAllMethodsServlet {
                         .convertValue(body.get("proposedValues"), new TypeReference<LinkedHashMap<String, Object>>() {})
                         : Collections.emptyMap();
                     String title = title(container);
-                    write(response, 201,
-                        service.start(container, title, fields, proposed, textOrNull(body.get("returnUrl"))));
+                    Map<String, Object> out = service.start(container, title, fields, proposed,
+                        textOrNull(body.get("returnUrl")));
+                    // The cookie lets the submit guard and the receipt find this verification later.
+                    setBindingCookie(request, response, out);
+                    write(response, 201, out);
                     break;
                 }
                 case "decide":
@@ -201,12 +203,18 @@ public class VerificationServlet extends SlingAllMethodsServlet {
         String origin = scheme + "://" + request.getServerName() + (defaultPort ? "" : ":" + port);
         Map<String, Object> out = service.start(container, title(container), Collections.emptyList(),
             Collections.emptyMap(), origin + ret);
-        response.addHeader("Set-Cookie", VerificationConstants.BINDING_COOKIE + "=" + out.get("challengeId") + "."
-            + out.get("binding") + "; Path=/; Max-Age="
-            + (VerificationConstants.CHALLENGE_TTL_MS + VerificationConstants.EVIDENCE_TTL_MS) / 1000
-            + "; HttpOnly; SameSite=Lax" + (request.isSecure() ? "; Secure" : ""));
+        setBindingCookie(request, response, out);
         response.setHeader("Cache-Control", "no-store");
         response.sendRedirect(String.valueOf(out.get("consentUrl")));
+    }
+
+    private static void setBindingCookie(SlingHttpServletRequest request, SlingHttpServletResponse response,
+        Map<String, Object> started) {
+        response.addHeader("Set-Cookie",
+            VerificationConstants.BINDING_COOKIE + "=" + started.get("challengeId") + "." + started.get("binding")
+                + "; Path=/; Max-Age="
+                + (VerificationConstants.CHALLENGE_TTL_MS + VerificationConstants.EVIDENCE_TTL_MS) / 1000
+                + "; HttpOnly; SameSite=Lax" + (request.isSecure() ? "; Secure" : ""));
     }
 
     private Map<String, Object> describe(Resource container) {
