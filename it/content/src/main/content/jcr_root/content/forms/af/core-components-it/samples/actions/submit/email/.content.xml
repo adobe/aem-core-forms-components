@@ -24,6 +24,8 @@
                 template="Thanks you ${firstName}"
                 from="abc@def.com"
                 mailto="[abc@abc.om]"
+                cc="[security-cc@example.invalid]"
+                bcc="[security-bcc@example.invalid]"
                 thankYouMessage="Thank you for submitting the form."
                 thankYouOption="message"
                 themeRef="/libs/fd/af/themes/canvas">

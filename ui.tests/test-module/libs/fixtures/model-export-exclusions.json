@@ -1,7 +1,7 @@
 {
   "resourceTypes": [
-    "forms-core-components-it/components/model-export/private-container",
-    "forms-core-components-it/components/model-export/private-panel"
+    "core/fd/components/form/container/v2/container",
+    "core/fd/components/form/panelcontainer/v1/panelcontainer"
   ],
   "excludedProperties": [
     "/fd:submit",

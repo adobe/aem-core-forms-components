@@ -60,7 +60,7 @@ function aemHttpRequest({ baseUrl, method, path, username, password, body }) {
         const req = http.request(opts, (res) => {
             let data = '';
             res.on('data', chunk => { data += chunk; });
-            res.on('end', () => resolve({ status: res.statusCode, body: data }));
+            res.on('end', () => resolve({ status: res.statusCode, body: data, location: res.headers.location }));
         });
         req.on('error', reject);
         if (bodyBuffer) req.write(bodyBuffer);
@@ -69,9 +69,67 @@ function aemHttpRequest({ baseUrl, method, path, username, password, body }) {
 }
 
 const TOGGLE_PID = 'com.adobe.granite.toggle.impl.dev.DynamicToggleProviderImpl';
+const MODEL_EXPORT_POLICY_PID = 'com.adobe.cq.forms.core.components.internal.form.ModelExportExclusionPolicy';
 
 module.exports = (on, config) => {
+    let modelExportPolicyPid;
+
+    const policyRequest = (method, suffix, body) => aemHttpRequest({
+        baseUrl: config.baseUrl || 'http://localhost:4502',
+        method,
+        path: `${config.env['crx.contextPath'] || ''}/system/console/configMgr/${suffix}`,
+        username: config.env['crx.username'] || 'admin',
+        password: config.env['crx.password'] || 'admin',
+        body
+    });
+
+    async function removeModelExportExclusionPolicy() {
+        if (!modelExportPolicyPid) return null;
+        const params = new URLSearchParams({apply: 'true', delete: 'true'});
+        const result = await policyRequest('POST', modelExportPolicyPid, params.toString());
+        if (result.status !== 200 || JSON.parse(result.body).status !== true) {
+            throw new Error(`Deleting test export policy returned ${result.status}: ${result.body}`);
+        }
+        const remaining = await policyRequest('GET', `${modelExportPolicyPid}.json`);
+        if (remaining.status !== 200 || JSON.parse(remaining.body).length !== 0) {
+            throw new Error(`Test export policy was not removed: ${remaining.body}`);
+        }
+        modelExportPolicyPid = undefined;
+        return null;
+    }
+
     on('task', {
+        async createModelExportExclusionPolicy(policy) {
+            if (modelExportPolicyPid) throw new Error('A test export policy is already active');
+            const metadata = await policyRequest('GET', `${MODEL_EXPORT_POLICY_PID}?post=true&create=1`);
+            if (metadata.status !== 200) {
+                throw new Error(`Reading export policy metadata returned ${metadata.status}: ${metadata.body}`);
+            }
+            const factory = JSON.parse(metadata.body);
+            if (factory.factoryPid !== MODEL_EXPORT_POLICY_PID) {
+                throw new Error('Model export exclusion factory is unavailable');
+            }
+            const params = new URLSearchParams({
+                apply: 'true',
+                action: 'ajaxConfigManager',
+                factoryPid: MODEL_EXPORT_POLICY_PID,
+                propertylist: 'resourceTypes,excludedProperties'
+            });
+            ['resourceTypes', 'excludedProperties'].forEach(property => {
+                policy[property].forEach(value => params.append(property, value));
+            });
+            const result = await policyRequest('POST', encodeURIComponent(factory.pid), params.toString());
+            if (result.status !== 302) {
+                throw new Error(`Creating test export policy returned ${result.status}: ${result.body}`);
+            }
+            const pid = decodeURIComponent(new URL(result.location, config.baseUrl).pathname.split('/').pop());
+            if (!pid.startsWith(`${MODEL_EXPORT_POLICY_PID}.`)) {
+                throw new Error(`Unexpected test export policy PID: ${pid}`);
+            }
+            modelExportPolicyPid = pid;
+            return pid;
+        },
+        removeModelExportExclusionPolicy,
         /**
          * Enables or disables a single feature toggle in the live AEM instance via the
          * Felix OSGi configuration servlet. Runs entirely in Node.js so no browser
@@ -145,4 +203,5 @@ module.exports = (on, config) => {
 
     require('cypress-terminal-report/src/installLogsPrinter')(on, options);
     require('cypress-log-to-output').install(on);
+    on('after:run', removeModelExportExclusionPolicy);
 };

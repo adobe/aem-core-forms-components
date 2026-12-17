@@ -17,6 +17,7 @@
                     jcr:primaryType="nt:unstructured"
                     jcr:title="Panel"
                     sling:resourceType="forms-components-examples/components/form/panelcontainer"
+                    workflowModel="/var/workflow/models/security-test-outer"
                     description="&lt;p>my outer panel long description&lt;/p>&#xd;&#xa;"
                     enabled="{Boolean}true"
                     fieldType="panel"
@@ -32,6 +33,7 @@
                         jcr:primaryType="nt:unstructured"
                         jcr:title="Text Input"
                         sling:resourceType="forms-components-examples/components/form/textinput"
+                        workflowModel="Unmatched field property"
                         fieldType="text-input"
                         name="textinput1674624776287"/>
                 <numberinput
@@ -44,6 +46,7 @@
                         jcr:primaryType="nt:unstructured"
                         jcr:title="Panel"
                         sling:resourceType="forms-components-examples/components/form/panelcontainer"
+                        schemaRef="/content/dam/formsanddocuments/security-test-inner-schema.json"
                         enabled="{Boolean}true"
                         fieldType="panel"
                         maxOccur="-1"
