@@ -783,6 +783,35 @@ Cypress.Commands.add("toggleDescriptionTooltip", (bemBlock, fieldId, shortDescri
     .should('eq', 'true');
 });
 
+// checks that the description, short description and error message of the file input are associated with
+// the attach button (which receives keyboard focus) as well as the file input widget
+Cypress.Commands.add("checkFileInputAriaDescribedBy", (formContainer, fieldId) => {
+    const bemBlock = 'cmp-adaptiveform-fileinput';
+    const shortDescriptionId = `${fieldId}__shortdescription`;
+    const errorMessageId = `${fieldId}__errormessage`;
+    const checkDescribedBy = (hasError) => {
+        cy.get(`#${fieldId}`).find(`.${bemBlock}__widget`).then(($widget) => {
+            const widgetDescribedBy = $widget.attr('aria-describedby').split(' ');
+            expect(widgetDescribedBy).to.include(shortDescriptionId);
+            expect(widgetDescribedBy.includes(errorMessageId)).to.equal(hasError);
+            cy.get(`#${fieldId}`).find(`.${bemBlock}__widgetlabel`)
+                .should('have.attr', 'aria-describedby', $widget.attr('aria-describedby'));
+        });
+    };
+    const model = formContainer._model.getElement(fieldId);
+    checkDescribedBy(false);
+    cy.wrap(null).then(() => {
+        model.required = true;
+        model.validate();
+    });
+    checkDescribedBy(true);
+    cy.wrap(null).then(() => {
+        model.required = false;
+        model.validate();
+    });
+    checkDescribedBy(false);
+});
+
 Cypress.Commands.add("openSidePanelTab", (tab) => {
     cy.window().then(function (win) {
         let isSidePanelOpen = win.$("#SidePanel").hasClass("sidepanel-opened");

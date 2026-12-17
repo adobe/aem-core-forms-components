@@ -227,8 +227,22 @@ class FormFieldBase extends FormField {
             appendDescription('errormessage', this.getId());
           }
 
-            widgetElement.setAttribute('aria-describedby', ariaDescribedby);
+            this.getAriaDescribedByElements(widgetElement).forEach((element) => {
+                element?.setAttribute('aria-describedby', ariaDescribedby);
+            });
         }
+    }
+
+    /**
+     * Gets the elements on which the aria-describedby attribute (pointing to the description,
+     * short description and error message of the field) has to be set.
+     * Components whose focusable element is different from the widget should override this
+     * method and include that element as well, so that assistive technologies announce them on focus.
+     * @param {HTMLElement} widgetElement - The widget element of the field.
+     * @returns {Array<HTMLElement>} - The elements on which aria-describedby has to be set.
+     */
+    getAriaDescribedByElements(widgetElement) {
+        return [widgetElement];
     }
 
     #syncAriaLabel() {
