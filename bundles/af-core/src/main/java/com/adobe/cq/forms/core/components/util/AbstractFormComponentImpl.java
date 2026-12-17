@@ -61,6 +61,7 @@ import com.adobe.cq.forms.core.components.internal.models.v1.form.SignerInfoImpl
 import com.adobe.cq.forms.core.components.models.form.BaseConstraint;
 import com.adobe.cq.forms.core.components.models.form.FieldType;
 import com.adobe.cq.forms.core.components.models.form.FormComponent;
+import com.adobe.cq.forms.core.components.models.form.FormConfigurationProvider;
 import com.adobe.cq.forms.core.components.models.form.Label;
 import com.adobe.cq.forms.core.components.models.form.print.associate.AssociateProperties;
 import com.adobe.cq.forms.core.components.models.form.print.dorapi.DorContainer;
@@ -74,6 +75,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.JsonSerializer;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -329,6 +331,7 @@ public class AbstractFormComponentImpl extends AbstractComponentImpl implements 
         || (obj.getValue() instanceof String[] && ((String[]) obj.getValue()).length > 0);
 
     @Override
+    @JsonSerialize(using = PropertiesSerializer.class)
     public @NotNull Map<String, Object> getProperties() {
         Map<String, Object> properties = new LinkedHashMap<>();
         Map<String, Object> customProperties = getCustomProperties();
@@ -621,6 +624,28 @@ public class AbstractFormComponentImpl extends AbstractComponentImpl implements 
             }
         }
         return componentData;
+    }
+
+    private static class PropertiesSerializer extends JsonSerializer<Map<String, Object>> {
+        @Override
+        public void serialize(Map<String, Object> properties, JsonGenerator generator,
+            SerializerProvider serializers) throws IOException {
+            Object owner = generator.getCurrentValue();
+            if (!(owner instanceof AbstractFormComponentImpl)) {
+                throw JsonMappingException.from(generator, "Form properties require a component serialization context");
+            }
+            Resource componentResource = ((AbstractFormComponentImpl) owner).resource;
+            FormConfigurationProvider configuration = componentResource.adaptTo(FormConfigurationProvider.class);
+            if (configuration == null) {
+                throw JsonMappingException.from(generator, "Unable to resolve the form export configuration");
+            }
+            serializers.defaultSerializeValue(configuration.filterExportedProperties(properties), generator);
+        }
+
+        @Override
+        public boolean isEmpty(SerializerProvider serializers, Map<String, Object> properties) {
+            return properties == null || properties.isEmpty();
+        }
     }
 
     private static class DataRefSerializer extends JsonSerializer<String> {
