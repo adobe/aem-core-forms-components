@@ -1,0 +1,14 @@
+{
+  "resourceTypes": [
+    "forms-core-components-it/components/model-export/private-container",
+    "forms-core-components-it/components/model-export/private-panel"
+  ],
+  "excludedProperties": [
+    "/fd:submit",
+    "/restEndpointPostUrl",
+    "/restEndpointConfigPath",
+    "/workflowModel",
+    "/schemaRef",
+    "/fd:schemaRef"
+  ]
+}
