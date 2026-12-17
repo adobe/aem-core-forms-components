@@ -930,19 +930,23 @@ public class FormContainerImplTest {
 
     @Test
     void testExportFiltersFinalPropertiesWithoutChangingServerProperties() throws Exception {
+        context.registerInjectActivateService(new ModelExportExclusionPolicy(),
+            "resourceTypes", new String[] { "core/fd/components/form/container/v2/container" },
+            "excludedProperties", new String[] { "/fd:submit" });
+        ModifiableValueMap resourceProperties = context.resourceResolver().getResource(PATH_FORM_SUBMISSION_VIEW)
+            .adaptTo(ModifiableValueMap.class);
+        resourceProperties.put("sling:resourceType", "core/fd/components/form/container/v2/container");
+        resourceProperties.put("publicNote", "retained");
         FormConfigurationProvider configuration = mock(FormConfigurationProvider.class);
-        when(configuration.filterExportedProperties(any())).thenAnswer(invocation -> {
-            Map<String, Object> filtered = new HashMap<>(invocation.getArgument(0));
-            filtered.remove(ReservedProperties.FD_SUBMIT_PROPERTIES);
-            return filtered;
-        });
         context.registerAdapter(Resource.class, FormConfigurationProvider.class, configuration);
         FormContainer formContainer = Utils.getComponentUnderTest(PATH_FORM_SUBMISSION_VIEW, FormContainerImpl.class, context);
         context.request().setHeader(FormConstants.X_ADOBE_FORM_DEFINITION, FormConstants.FORM_DEFINITION_SUBMISSION);
 
+        assertEquals(configuration, context.currentResource().adaptTo(FormConfigurationProvider.class));
         assertTrue(formContainer.getProperties().containsKey(ReservedProperties.FD_SUBMIT_PROPERTIES));
         JsonNode exported = new ObjectMapper().readTree(Utils.getJson(formContainer, Views.Publish.class));
         assertFalse(exported.get("properties").has(ReservedProperties.FD_SUBMIT_PROPERTIES));
+        assertEquals("retained", exported.path("properties").path("publicNote").asText());
         assertTrue(formContainer.getProperties().containsKey(ReservedProperties.FD_SUBMIT_PROPERTIES));
     }
 

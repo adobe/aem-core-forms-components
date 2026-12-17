@@ -32,7 +32,7 @@ import com.adobe.cq.forms.core.components.models.form.FormConfigurationProvider;
 
 @Model(
     adaptables = { Resource.class },
-    adapters = FormConfigurationProvider.class)
+    adapters = { FormConfigurationProvider.class, FormConfigurationProviderImpl.class })
 public class FormConfigurationProviderImpl implements FormConfigurationProvider {
 
     private static final String CUSTOM_FUNCTION_CONFIG_BUCKET_NAME = "settings/cloudconfigs";
@@ -51,7 +51,6 @@ public class FormConfigurationProviderImpl implements FormConfigurationProvider 
     @OSGiService(injectionStrategy = InjectionStrategy.OPTIONAL)
     private List<ModelExportExclusionPolicy> modelExportExclusionPolicies;
 
-    @Override
     public Map<String, Object> filterExportedProperties(Map<String, Object> properties) {
         Map<String, Object> filtered = properties;
         if (modelExportExclusionPolicies != null) {

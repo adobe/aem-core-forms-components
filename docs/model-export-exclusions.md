@@ -57,9 +57,9 @@ check configuration/component status before considering the policy deployed.
 
 ## Serialization and compatibility
 
-The existing `FormConfigurationProvider` resolves the configured policies for
-each resource. A serializer on the Core model's `properties` getter applies them
-after the complete getter, including subclass additions, has run. Nested panels,
+The existing internal `FormConfigurationProviderImpl` resolves the configured
+policies for each resource. A serializer on the Core model's `properties` getter
+applies them after the complete getter, including subclass additions, has run. Nested panels,
 fields, and fragments resolve the policy for their own component resource.
 Both the `items` array and `:items` map representations are supported.
 
@@ -77,10 +77,10 @@ definitions. Test email, REST, workflow, FDM, custom submit actions, and any
 headless integrations affected by the selected exclusions before enabling them.
 
 The mechanism applies to Core models derived from `AbstractFormComponentImpl`.
-The new default `FormConfigurationProvider.filterExportedProperties()` method is
-backward-compatible with existing provider implementations. Custom providers
-must preserve/delegate the exclusion behavior if they replace the product
-provider. Independently implemented APIs, serializers, and custom models that do
+The public `FormConfigurationProvider` interface and its exported package version
+are unchanged. The serializer uses the internal implementation adapter, so replacing
+the public provider adapter does not bypass configured exclusions.
+Independently implemented APIs, serializers, and custom models that do
 not use the Core serialization path need their own integration; serializing the
 raw properties map directly does not invoke the component's serializer.
 
