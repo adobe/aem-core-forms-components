@@ -37,15 +37,19 @@ describe('Accessibility sample heading levels', () => {
             .and('have.attr', 'role', 'heading')
             .and('have.attr', 'aria-level', '2')
             .parent('.cmp-container__label-container')
-            .should('not.have.attr', 'role')
-            .and('not.have.attr', 'aria-level');
+            .should($container => {
+                expect($container).not.to.have.attr('role');
+                expect($container).not.to.have.attr('aria-level');
+            });
     });
 
     it('should retain heading semantics on the Responsive Grid panel wrapper', () => {
         cy.contains('.cmp-container__label', 'Responsive Grid panel heading')
             .should('be.visible')
-            .and('not.have.attr', 'role')
-            .and('not.have.attr', 'aria-level')
+            .should($label => {
+                expect($label).not.to.have.attr('role');
+                expect($label).not.to.have.attr('aria-level');
+            })
             .parent('.cmp-container__label-container')
             .should('have.attr', 'role', 'heading')
             .and('have.attr', 'aria-level', '2');
@@ -55,8 +59,10 @@ describe('Accessibility sample heading levels', () => {
         ['Simple panel field', 'Responsive Grid panel field'].forEach(title => {
             cy.contains('.cmp-adaptiveform-textinput__label', title)
                 .should('be.visible')
-                .and('not.have.attr', 'role')
-                .and('not.have.attr', 'aria-level');
+                .should($label => {
+                    expect($label).not.to.have.attr('role');
+                    expect($label).not.to.have.attr('aria-level');
+                });
         });
     });
 
