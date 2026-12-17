@@ -604,4 +604,205 @@ describe("Form Runtime with Date Picker", () => {
             });
         });
     });
+
+    // Keyboard support of the calendar widget used when edit/display formats are configured
+    describe("Keyboard accessibility of the calendar widget", () => {
+        const KEY = {tab: 9, enter: 13, escape: 27, space: 32, left: 37, up: 38, right: 39, down: 40};
+        const NATIVE_DATE_FIELD = 0; // no formats, renders the browser's native date input
+        const CUSTOM_DATE_FIELD = 6; // edit format d/M/y, display format "EEEE, d MMMM, y"
+        const NEXT_CUSTOM_DATE_FIELD = 8; // display format "MMMM d, y" with the default value 2024-03-01
+
+        const fieldId = (index) => Object.entries(formContainer._fields)[index][0];
+        const fieldValue = (id) => formContainer._model.getElement(id).getState().value;
+        const dateInput = (id) => cy.get(`#${id}`).find(`.${bemBlock}__widget`);
+        const calendarIcon = (id) => cy.get(`#${id}`).find(`.${bemBlock}__calendar-icon`);
+        const openCalendars = () => cy.get(".datetimepicker:visible");
+
+        // keys are dispatched on the focused element, as the browser does for real key presses
+        const pressKey = (keyCode) => cy.focused().trigger("keydown", {keyCode, which: keyCode});
+
+        // Cypress cannot press Tab natively: dispatch the Tab keydown the widget listens to,
+        // then move the focus like the browser does, which blurs the previously focused element
+        const tabTo = (getTarget) => {
+            pressKey(KEY.tab);
+            getTarget().focus();
+        };
+
+        const setDate = (id, value) => dateInput(id).clear().type(value).blur();
+
+        const shouldHaveFocusedDate = (day) => {
+            openCalendars().should("have.length", 1);
+            cy.focused()
+                .should("have.attr", "role", "gridcell")
+                .and("have.class", "dp-focus")
+                .and("have.text", day);
+        };
+
+        const shouldBeClosedWithFocusOnInput = (id) => {
+            openCalendars().should("not.exist");
+            dateInput(id).should("have.focus").and("not.have.attr", "readonly");
+        };
+
+        it("should navigate dates with arrow keys and close with Escape after tabbing to the calendar icon and pressing Enter", () => {
+            const id = fieldId(CUSTOM_DATE_FIELD);
+            setDate(id, "15/8/2023");
+
+            dateInput(id).focus();
+            tabTo(() => calendarIcon(id));
+            calendarIcon(id).should("have.focus");
+            pressKey(KEY.enter);
+
+            openCalendars().should("have.length", 1).find(".dp-caption").should("have.text", "August, 2023");
+            pressKey(KEY.right);
+            shouldHaveFocusedDate("16");
+            pressKey(KEY.down);
+            shouldHaveFocusedDate("23");
+            pressKey(KEY.left);
+            shouldHaveFocusedDate("22");
+            pressKey(KEY.up);
+            shouldHaveFocusedDate("15");
+
+            pressKey(KEY.escape);
+            shouldBeClosedWithFocusOnInput(id);
+            cy.then(() => expect(fieldValue(id)).to.equal("2023-08-15"));
+        });
+
+        it("should navigate dates with arrow keys and close with Escape after tabbing to the calendar icon and pressing Space", () => {
+            const id = fieldId(CUSTOM_DATE_FIELD);
+
+            dateInput(id).focus();
+            tabTo(() => calendarIcon(id));
+            pressKey(KEY.space);
+
+            openCalendars().should("have.length", 1);
+            dateInput(id).should("have.focus").and("have.attr", "readonly");
+            pressKey(KEY.right);
+            cy.focused().should("have.attr", "role", "gridcell").and("have.class", "dp-focus");
+
+            pressKey(KEY.escape);
+            shouldBeClosedWithFocusOnInput(id);
+        });
+
+        it("should select a date with Enter after opening the calendar from the calendar icon", () => {
+            const id = fieldId(CUSTOM_DATE_FIELD);
+            setDate(id, "15/8/2023");
+
+            dateInput(id).focus();
+            tabTo(() => calendarIcon(id));
+            pressKey(KEY.enter);
+            pressKey(KEY.right);
+            shouldHaveFocusedDate("16");
+            pressKey(KEY.enter);
+
+            shouldBeClosedWithFocusOnInput(id);
+            cy.then(() => expect(fieldValue(id)).to.equal("2023-08-16"));
+            dateInput(id).blur().should("have.value", "Wednesday, 16 August, 2023");
+        });
+
+        it("should keep keyboard support when returning to a field after leaving it", () => {
+            const id = fieldId(CUSTOM_DATE_FIELD);
+            setDate(id, "15/8/2023");
+
+            dateInput(id).focus();
+            tabTo(() => dateInput(fieldId(NATIVE_DATE_FIELD)));
+            dateInput(id).focus();
+
+            pressKey(KEY.down);
+            openCalendars().should("have.length", 1);
+            pressKey(KEY.right);
+            shouldHaveFocusedDate("16");
+            pressKey(KEY.escape);
+            shouldBeClosedWithFocusOnInput(id);
+        });
+
+        it("should reopen the calendar with ArrowDown after closing it with Escape", () => {
+            const id = fieldId(CUSTOM_DATE_FIELD);
+            setDate(id, "15/8/2023");
+
+            dateInput(id).focus();
+            pressKey(KEY.down);
+            openCalendars().should("have.length", 1);
+            pressKey(KEY.escape);
+            shouldBeClosedWithFocusOnInput(id);
+
+            pressKey(KEY.down);
+            openCalendars().should("have.length", 1);
+            pressKey(KEY.right);
+            shouldHaveFocusedDate("16");
+            pressKey(KEY.escape);
+            shouldBeClosedWithFocusOnInput(id);
+        });
+
+        it("should support keyboard date selection in consecutive date fields", () => {
+            const first = fieldId(CUSTOM_DATE_FIELD);
+            const second = fieldId(NEXT_CUSTOM_DATE_FIELD);
+            setDate(first, "15/8/2023");
+
+            dateInput(first).focus();
+            tabTo(() => calendarIcon(first));
+            pressKey(KEY.enter);
+            pressKey(KEY.right);
+            shouldHaveFocusedDate("16");
+            pressKey(KEY.enter);
+            shouldBeClosedWithFocusOnInput(first);
+
+            tabTo(() => calendarIcon(first));
+            tabTo(() => dateInput(second));
+            tabTo(() => calendarIcon(second));
+            pressKey(KEY.space);
+            openCalendars().should("have.length", 1).find(".dp-caption").should("have.text", "March, 2024");
+            pressKey(KEY.right);
+            shouldHaveFocusedDate("2");
+            pressKey(KEY.enter);
+            shouldBeClosedWithFocusOnInput(second);
+
+            cy.then(() => {
+                expect(fieldValue(first)).to.equal("2023-08-16");
+                expect(fieldValue(second)).to.equal("2024-03-02");
+            });
+        });
+
+        it("should not let keys typed in another field drive an open calendar", () => {
+            const id = fieldId(CUSTOM_DATE_FIELD);
+            const otherId = fieldId(NATIVE_DATE_FIELD);
+            setDate(id, "15/8/2023");
+
+            dateInput(id).focus();
+            pressKey(KEY.down);
+            pressKey(KEY.right);
+            shouldHaveFocusedDate("16");
+
+            // focus moves to another field without closing the calendar, e.g. with a mouse click
+            dateInput(otherId).focus();
+            pressKey(KEY.left);
+            dateInput(otherId).should("have.focus");
+            pressKey(KEY.enter);
+            dateInput(otherId).should("have.focus");
+
+            cy.then(() => expect(fieldValue(id)).to.equal("2023-08-15"));
+        });
+
+        it("should release keyboard handling when leaving the field after picking a date with the mouse", () => {
+            const id = fieldId(CUSTOM_DATE_FIELD);
+            const otherId = fieldId(NATIVE_DATE_FIELD);
+            setDate(id, "15/8/2023");
+
+            dateInput(id).focus();
+            pressKey(KEY.down);
+            pressKey(KEY.right);
+            shouldHaveFocusedDate("16");
+            openCalendars().find(".dp-monthview li[role='gridcell']:not(.disabled)")
+                .filter((index, day) => day.textContent === "20")
+                .click();
+            shouldBeClosedWithFocusOnInput(id);
+            cy.then(() => expect(fieldValue(id)).to.equal("2023-08-20"));
+
+            dateInput(otherId).focus();
+            pressKey(KEY.down);
+            openCalendars().should("not.exist");
+            dateInput(otherId).should("have.focus");
+            dateInput(id).should("not.have.attr", "readonly");
+            cy.then(() => expect(fieldValue(id)).to.equal("2023-08-20"));
+        });
+    });
 });
