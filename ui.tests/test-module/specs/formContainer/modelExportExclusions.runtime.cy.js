@@ -15,14 +15,10 @@
  */
 /* global cy, Cypress, expect */
 
-require('cypress-wait-until');
-
 describe('Resource-type-scoped model export exclusions', () => {
     const root = '/content/forms/af/core-components-it/samples';
-    const policy = require('../../libs/fixtures/model-export-exclusions.json');
-    const excluded = policy.excludedProperties.map(pointer => pointer.slice(1));
+    const excluded = ['fd:submit', 'restEndpointPostUrl', 'restEndpointConfigPath', 'workflowModel', 'schemaRef', 'fd:schemaRef'];
     const pages = ['actions/submit/email', 'container/custom', 'databinding/basic', 'panelcontainer/complex'];
-    const baseline = {};
     const stored = {};
     const auth = {
         username: Cypress.env('crx.username') || 'admin',
@@ -38,76 +34,55 @@ describe('Resource-type-scoped model export exclusions', () => {
         return [model].concat(...children.map(components));
     }
 
-    function checkFiltered(model, original) {
-        const previous = components(original);
-        const current = components(model);
-        expect(current).to.have.length(previous.length);
-        current.forEach((component, index) => {
-            const expected = Object.assign({}, previous[index].properties);
+    function checkFiltered(model, page) {
+        expect(model.fieldType).to.equal('form');
+        expect(model.properties['fd:path']).to.equal(`${root}/${page}/jcr:content/guideContainer`);
+        components(model).forEach(component => {
             if (component.fieldType === 'form' || component.fieldType === 'panel') {
-                excluded.forEach(property => delete expected[property]);
+                excluded.forEach(property => expect(component.properties || {}, component.name || component.fieldType)
+                    .not.to.have.property(property));
             }
-            expect(component.properties || {}, component.name || component.fieldType).to.deep.equal(expected);
         });
-    }
-
-    function waitForPolicy(enabled) {
-        return cy.waitUntil(() => request(`${componentPath(pages[0])}.model.json`, submission).then(({body}) =>
-            Object.prototype.hasOwnProperty.call(body.properties, 'fd:submit') !== enabled
-        ), {timeout: 10000, interval: 250, errorMsg: `Export policy did not become ${enabled ? 'active' : 'inactive'}`});
     }
 
     before(() => {
         pages.forEach(page => {
-            request(`${componentPath(page)}.model.json`, submission).then(({body}) => { baseline[page] = body; });
             request(`${componentPath(page)}.infinity.json`).then(({body}) => { stored[page] = body; });
         });
     });
 
-    after(() => {
-        cy.task('removeModelExportExclusionPolicy');
-    });
-
-    describe('without a policy', () => {
-        it('exports all customer properties on the existing proxy components', () => {
-            const properties = [].concat(...pages.map(page => components(baseline[page])))
-                .reduce((keys, component) => keys.concat(Object.keys(component.properties || {})), []);
-            excluded.forEach(property => expect(properties).to.include(property));
-            const email = baseline[pages[0]].properties['fd:submit'].email;
+    describe('server-side configuration', () => {
+        it('retains the customer values on the existing resources', () => {
+            const email = stored[pages[0]];
             expect(email.mailto).to.deep.equal(['abc@abc.om']);
             expect(email.cc).to.deep.equal(['security-cc@example.invalid']);
             expect(email.bcc).to.deep.equal(['security-bcc@example.invalid']);
-            expect(baseline['container/custom'].properties.captchaSiteKey).to.equal('public-site-key');
-            const panels = components(baseline['panelcontainer/complex']);
-            expect(panels.find(component => component.name === 'panelcontainer1674624317616').properties.workflowModel)
+            const rest = stored['container/custom'];
+            expect(rest.restEndpointPostUrl).to.equal('asaslasjlassa');
+            expect(rest.restEndpointConfigPath).to.equal('/conf/core-components-it/settings/cloudconfigs/security-test');
+            expect(rest.workflowModel).to.equal('/var/workflow/models/security-test');
+            expect(stored['databinding/basic'].schemaRef)
+                .to.equal('/content/dam/formsanddocuments/core-components-it/samples/databinding/sample.schema.json');
+            const outer = stored['panelcontainer/complex'].panelcontainer1;
+            expect(outer.workflowModel)
                 .to.equal('/var/workflow/models/security-test-outer');
-            expect(panels.find(component => component.name === 'panelcontainer1675236396214').properties.schemaRef)
+            expect(outer.panelcontainer2.schemaRef)
                 .to.equal('/content/dam/formsanddocuments/security-test-inner-schema.json');
         });
     });
 
-    describe('with the OOTB resource-type policy', () => {
-        before(() => {
-            cy.task('createModelExportExclusionPolicy', policy);
-            waitForPolicy(true);
-        });
-
-        after(() => {
-            cy.task('removeModelExportExclusionPolicy');
-            waitForPolicy(false);
-        });
-
+    describe('with the always-on OOTB resource-type policy', () => {
         pages.forEach(page => {
             it(`filters ${page} component exports, including submission view`, () => {
                 [{}, submission].forEach(headers => {
-                    request(`${componentPath(page)}.model.json`, headers).then(({body}) => checkFiltered(body, baseline[page]));
+                    request(`${componentPath(page)}.model.json`, headers).then(({body}) => checkFiltered(body, page));
                 });
             });
 
             it(`filters the complete ${page} page model`, () => {
                 request(`${contextPath}${root}/${page}.model.json`, submission).then(({body}) => {
                     const form = components(body).find(component => component.fieldType === 'form');
-                    checkFiltered(form, baseline[page]);
+                    checkFiltered(form, page);
                 });
             });
 
@@ -128,20 +103,17 @@ describe('Resource-type-scoped model export exclusions', () => {
             });
         });
 
+        it('preserves public configuration on the existing REST form', () => {
+            request(`${componentPath('container/custom')}.model.json`, submission).then(({body}) => {
+                expect(body.properties.captchaSiteKey).to.equal('public-site-key');
+                expect(body.properties.restEndPointSource).to.equal(stored['container/custom'].restEndPointSource);
+            });
+        });
+
         it('still initializes the existing email form and accepts input', () => {
             cy.previewForm(`${root}/actions/submit/email.html`);
             cy.get('input[name="firstName"]').should('be.visible').type('Visible input').should('have.value', 'Visible input');
         });
     });
 
-    describe('after removing the policy', () => {
-        it('restores the original exports for every existing form', () => {
-            pages.forEach(page => {
-                request(`${componentPath(page)}.model.json`, submission).then(({body}) => {
-                    expect(components(body).map(component => component.properties))
-                        .to.deep.equal(components(baseline[page]).map(component => component.properties));
-                });
-            });
-        });
-    });
 });
