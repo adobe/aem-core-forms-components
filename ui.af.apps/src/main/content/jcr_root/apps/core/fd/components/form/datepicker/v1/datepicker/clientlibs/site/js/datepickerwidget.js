@@ -263,7 +263,8 @@ if (typeof window.DatePickerWidget === 'undefined') {
       let inst = this.#newInst(widget, options),
           self = this,
           activateField = function (evnt) {
-            if (!self.#curInstance) {
+            // Re-activate when keyboard handling is missing, even if an instance reference is present
+            if (!self.#curInstance || (!self.#keysEnabled && !self.#touchSupported)) {
               self.#activateField(evnt);
             }
 
@@ -410,6 +411,9 @@ if (typeof window.DatePickerWidget === 'undefined') {
      * space/enter: triggers the click event for the current focused element from datepicker/ opens datepicker when calendar icon is focused.
      */
     #hotKeys(evnt) {
+      if (!this.#isOwnKeyTarget(evnt.target)) {
+        return;
+      }
       var handled = false, date;
       switch (evnt.keyCode) {
         case 9: //tab
@@ -422,8 +426,8 @@ if (typeof window.DatePickerWidget === 'undefined') {
         case 27://escape
           if (DatePickerWidget.#visible) {
             this.#hide();
+            // focus stays in the field, so keep it active; deactivation happens on blur
             this.#curInstance.$field.focus();
-            this.#deactivateField();
             handled = true;
           }
           break;
@@ -965,6 +969,20 @@ if (typeof window.DatePickerWidget === 'undefined') {
 
     #hotKeysCallBack = this.#hotKeys.bind(this);
 
+    /*
+     * The keydown listener is registered on the document, so only handle keys coming from this
+     * widget's input, calendar icon or calendar popup. Keys typed in other fields must not drive this calendar.
+     * Events targeted at the body are still handled, as focus can briefly fall back to it while the calendar re-renders.
+     */
+    #isOwnKeyTarget(target) {
+      if (!target || target === document.body || target === document.documentElement) {
+        return true;
+      }
+      return target === this.#widget
+          || target === this.#calendarIcon
+          || (this.#dp != null && this.#dp.contains(target));
+    }
+
     #activateField(evnt) {
       let self = this;
       this.#curInstance = window.afCache.get(evnt.target, "datetimepicker");
@@ -1011,6 +1029,7 @@ if (typeof window.DatePickerWidget === 'undefined') {
         this.#dp.style.display = "none";
         this.#hideAllViews();
         DatePickerWidget.#visible = false;
+        this.#focusedOnLi = false;
         if (this.#options.showCalendarIcon) {
           this.#curInstance.$field.removeAttribute('readonly');    // when the datepicker is deactivated, activate the field
         }
@@ -1261,12 +1280,12 @@ if (typeof window.DatePickerWidget === 'undefined') {
     }
 
     setCalendarWidgetValue(value) {
-      if (this.#curInstance === null && this.#widget != null) {
-        this.#curInstance = window.afCache.get(this.#widget, "datetimepicker");
-      }
-      if (this.#curInstance != null) {
+      // #curInstance marks the field as active, so update the cached instance without activating it
+      const inst = this.#curInstance
+          || (this.#widget != null ? window.afCache.get(this.#widget, "datetimepicker") : null);
+      if (inst != null) {
         // also change the date of the calendar widget
-        this.#curInstance.selectedDate = value;
+        inst.selectedDate = value;
       }
     }
 
