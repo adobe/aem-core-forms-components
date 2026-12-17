@@ -66,6 +66,16 @@ class FormFileInput extends FormFieldBase {
         }
     }
 
+    /*
+        The file input widget (input type="file") is hidden when the attach button is rendered, and keyboard
+        focus lands on the attach button instead. Hence the description, short description and error message
+        are associated with both the widget and the attach button, so that they are announced on focus.
+    */
+    getAriaDescribedByElements(widgetElement) {
+        const attachButton = typeof this.getAttachButtonLabel === 'function' ? this.getAttachButtonLabel() : null;
+        return attachButton ? [widgetElement, attachButton] : [widgetElement];
+    }
+
     syncMarkupWithModel() {
         super.syncMarkupWithModel();
         this.syncWidget();
