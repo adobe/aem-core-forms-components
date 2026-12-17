@@ -470,19 +470,22 @@ class FormFileInputWidgetBase {
                             let isMatch = false;
                             let extension = currFileName.split('.').pop().toLowerCase();
                             let mimeType = file.type || self.extensionToMimeTypeMap[extension];
+                            let acceptExtensions = this.options.accept.filter(function(acceptPattern) {
+                                return acceptPattern && acceptPattern.trim().startsWith('.');
+                            });
                             
                             // If no MIME type is detected, check if the file extension is in the accept list
-                            if (!mimeType && this.options.acceptExtensions) {
-                                isMatch = this.options.acceptExtensions.some(function(acceptPattern) {
+                            if (acceptExtensions.length > 0) {
+                                isMatch = acceptExtensions.some(function(acceptPattern) {
                                     if(!acceptPattern) {
                                         return false;
                                     }
                                     // Remove leading dot if present and convert to lowercase
-                                    let cleanPattern = acceptPattern.replace(/^\./, '').toLowerCase();
-                                    return cleanPattern === extension;
+                                    let cleanPattern = acceptPattern.trim().replace(/^\./, '').toLowerCase();
+                                    return cleanPattern.length > 0 && currFileName.toLowerCase().endsWith('.' + cleanPattern);
                                 });
                             } else {
-                                isMatch = this.regexMimeTypeList.some(function (rx) {
+                                isMatch = !!mimeType && this.regexMimeTypeList.some(function (rx) {
                                     return rx.test(mimeType);
                                 });
                             }
