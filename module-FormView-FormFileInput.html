@@ -1698,6 +1698,177 @@ Implementations should return the question mark element</p>
             
 <hr>
 <dt>
+    <h4 class="name" id="getAriaDescribedByElements"><span class="type-signature"></span>getAriaDescribedByElements(widgetElement)</h4>
+    
+    
+</dt>
+<dd>
+
+    
+    <div class="description">
+        <p>Gets the elements on which the aria-describedby attribute (pointing to the description,
+short description and error message of the field) has to be set.
+Components whose focusable element is different from the widget should override this
+method and include that element as well, so that assistive technologies announce them on focus.</p>
+    </div>
+    
+
+    
+
+    
+
+    
+    
+        <h5>Parameters:</h5>
+        
+
+<table class="params table table-striped">
+    <thead>
+    <tr>
+        
+        <th>Name</th>
+        
+
+        <th>Type</th>
+
+        
+
+        
+
+        <th class="last">Description</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    
+
+        <tr>
+            
+                <td class="name"><code>widgetElement</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">HTMLElement</span>
+
+
+
+            
+            </td>
+
+            
+
+            
+
+            <td class="description last"><p>The widget element of the field.</p></td>
+        </tr>
+
+    
+    </tbody>
+</table>
+
+    
+
+    
+<dl class="details">
+    
+
+	
+
+	
+
+	
+	<dt class="inherited-from method-doc-label method-doc-details-label">Inherited From:</dt>
+	<dd class="inherited-from">
+		<ul class="dummy">
+			<li>
+				<a href="module-FormView-FormFieldBase.html#getAriaDescribedByElements">module:FormView~FormFieldBase#getAriaDescribedByElements</a>
+			</li>
+		</ul>
+	</dd>
+	
+
+    
+    <dt class="tag-overrides">Overrides:</dt>
+    <dd class="tag-overrides"><ul class="dummy"><li>
+        <a href="module-FormView-FormFieldBase.html#getAriaDescribedByElements">module:FormView~FormFieldBase#getAriaDescribedByElements</a>
+    </li></ul></dd>
+    
+
+    
+
+    
+
+    
+
+	
+
+	
+
+	
+
+	
+
+	
+
+
+
+	
+
+	
+
+	
+
+	
+</dl>
+
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+    <h5>Returns:</h5>
+    
+            
+<div class="param-desc">
+    <ul>
+<li>The elements on which aria-describedby has to be set.</li>
+</ul>
+</div>
+
+
+
+<dl>
+    <dt>
+        Type
+    </dt>
+    <dd>
+        
+<span class="param-type">Array:<a href="module-FormView-InstanceManager.html"></a>.&lt;HTMLElement:<a href="module-FormView-InstanceManager.html"></a>></span>
+
+
+
+    </dd>
+</dl>
+
+
+        
+
+    
+</dd>
+
+        
+            
+<hr>
+<dt>
     <h4 class="name" id="syncMarkupWithModel"><span class="type-signature"></span>syncMarkupWithModel()</h4>
     
     
