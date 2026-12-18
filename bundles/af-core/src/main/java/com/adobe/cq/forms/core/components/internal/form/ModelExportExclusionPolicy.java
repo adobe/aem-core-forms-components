@@ -42,6 +42,7 @@ import com.fasterxml.jackson.core.JsonPointer;
 public class ModelExportExclusionPolicy {
     private static final Logger LOGGER = LoggerFactory.getLogger(ModelExportExclusionPolicy.class);
     private static final Pattern INVALID_ESCAPE = Pattern.compile("~(?![01])");
+    private static final String WILDCARD = "*";
 
     @ObjectClassDefinition(
         name = "Adaptive Forms Core Components - Model Export Exclusions",
@@ -54,7 +55,7 @@ public class ModelExportExclusionPolicy {
 
         @AttributeDefinition(
             name = "Excluded properties",
-            description = "Exact JSON Pointers relative to the properties map, for example /fd:submit/email/mailto. No wildcards.")
+            description = "JSON Pointer paths relative to properties. '*' matches one map-key segment, for example /fd:submit/*/mailto.")
         String[] excludedProperties();
     }
 
@@ -79,27 +80,23 @@ public class ModelExportExclusionPolicy {
         if (current.resourceTypes.stream().noneMatch(resource::isResourceType)) {
             return properties;
         }
-        Map<String, Object> filtered = new LinkedHashMap<>(properties);
+        Map<String, Object> filtered = properties;
         for (JsonPointer pointer : current.exclusions) {
-            String key = pointer.getMatchingProperty();
-            JsonPointer remaining = pointer.tail();
-            if (remaining.matches()) {
-                filtered.remove(key);
-            } else if (filtered.get(key) instanceof Map) {
-                filtered.put(key, exclude((Map<?, ?>) filtered.get(key), remaining));
-            }
+            filtered = exclude(filtered, pointer);
         }
         return filtered;
     }
 
-    private static Map<?, ?> exclude(Map<?, ?> properties, JsonPointer pointer) {
-        Map<Object, Object> filtered = new LinkedHashMap<>(properties);
+    private static <K> Map<K, Object> exclude(Map<K, ?> properties, JsonPointer pointer) {
+        Map<K, Object> filtered = new LinkedHashMap<>(properties);
         String key = pointer.getMatchingProperty();
         JsonPointer remaining = pointer.tail();
         if (remaining.matches()) {
-            filtered.remove(key);
-        } else if (filtered.get(key) instanceof Map) {
-            filtered.put(key, exclude((Map<?, ?>) filtered.get(key), remaining));
+            filtered.entrySet().removeIf(entry -> WILDCARD.equals(key) || key.equals(entry.getKey()));
+        } else {
+            filtered.replaceAll((entryKey, value) -> (WILDCARD.equals(key) || key.equals(entryKey)) && value instanceof Map
+                ? exclude((Map<?, ?>) value, remaining)
+                : value);
         }
         return filtered;
     }
@@ -122,10 +119,17 @@ public class ModelExportExclusionPolicy {
             }
             List<JsonPointer> pointers = new ArrayList<>();
             for (String path : configuration.excludedProperties()) {
-                if (path == null || !path.startsWith("/") || path.contains("*") || INVALID_ESCAPE.matcher(path).find()) {
-                    throw new IllegalArgumentException("Excluded properties must be JSON Pointers without wildcards or invalid escapes");
+                if (path == null || !path.startsWith("/") || INVALID_ESCAPE.matcher(path).find()) {
+                    throw new IllegalArgumentException("Excluded properties must be JSON Pointer paths with valid escapes");
                 }
-                pointers.add(JsonPointer.compile(path));
+                JsonPointer pointer = JsonPointer.compile(path);
+                for (JsonPointer segment = pointer; !segment.matches(); segment = segment.tail()) {
+                    String key = segment.getMatchingProperty();
+                    if (key.contains(WILDCARD) && !WILDCARD.equals(key)) {
+                        throw new IllegalArgumentException("Property wildcards must occupy a complete path segment");
+                    }
+                }
+                pointers.add(pointer);
             }
             resourceTypes = Collections.unmodifiableSet(types);
             exclusions = Collections.unmodifiableList(pointers);

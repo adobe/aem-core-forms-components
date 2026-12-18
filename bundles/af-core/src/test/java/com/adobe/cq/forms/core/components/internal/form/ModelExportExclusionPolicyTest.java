@@ -78,8 +78,87 @@ class ModelExportExclusionPolicyTest {
     }
 
     @Test
+    void excludesAllChildrenWithoutRemovingTheirParentOrChangingSource() {
+        Map<String, Object> submission = new LinkedHashMap<>();
+        submission.put("email", Collections.singletonMap("mailto", "recipient@example.com"));
+        submission.put("actionType", "email");
+        submission.put("recipients", Arrays.asList("first@example.com", "second@example.com"));
+        submission.put("optional", null);
+        Map<String, Object> originalSubmission = new LinkedHashMap<>(submission);
+        Map<String, Object> properties = new LinkedHashMap<>();
+        properties.put("fd:submit", submission);
+        properties.put("publicNote", "visible");
+
+        Map<String, Object> filtered = policy("/fd:submit/*").filter(resource(true), properties);
+
+        assertEquals(Collections.emptyMap(), filtered.get("fd:submit"));
+        assertEquals("visible", filtered.get("publicNote"));
+        assertEquals(originalSubmission, submission);
+    }
+
+    @Test
+    void matchesIntermediateSegmentsAndEscapedKeysWithoutTraversingArrays() {
+        Map<String, Object> email = new LinkedHashMap<>();
+        email.put("mailto", "recipient@example.com");
+        email.put("subject", "Contact request");
+        Map<String, Object> channels = new LinkedHashMap<>();
+        channels.put("email", email);
+        channels.put("other", Collections.singletonMap("mailto", "other@example.com"));
+        channels.put("scalar", "visible");
+        channels.put("missing", null);
+        channels.put("array", Collections.singletonList(Collections.singletonMap("mailto", "visible@example.com")));
+        Map<String, Object> properties = new LinkedHashMap<>();
+        properties.put("channels", channels);
+        properties.put("custom", Collections.singletonMap("item",
+            Collections.singletonMap("a/b", Collections.singletonMap("~private", "hidden"))));
+
+        Map<String, Object> filtered = policy("/channels/*/mailto", "/custom/*/a~1b/~0private", "/missing/*/secret")
+            .filter(resource(true), properties);
+        Map<?, ?> exportedChannels = (Map<?, ?>) filtered.get("channels");
+
+        assertEquals(Collections.singletonMap("subject", "Contact request"), exportedChannels.get("email"));
+        assertEquals(Collections.emptyMap(), exportedChannels.get("other"));
+        assertEquals("visible", exportedChannels.get("scalar"));
+        assertTrue(exportedChannels.containsKey("missing"));
+        assertEquals(channels.get("array"), exportedChannels.get("array"));
+        assertEquals(Collections.singletonMap("item", Collections.singletonMap("a/b", Collections.emptyMap())),
+            filtered.get("custom"));
+        assertEquals("recipient@example.com", email.get("mailto"));
+        assertEquals(Collections.singletonMap("item",
+            Collections.singletonMap("a/b", Collections.singletonMap("~private", "hidden"))), properties.get("custom"));
+    }
+
+    @Test
+    void supportsRootAndRepeatedWildcardSegments() {
+        Map<String, Object> nested = new LinkedHashMap<>();
+        nested.put("secret", "hidden");
+        nested.put("public", "visible");
+        Map<String, Object> first = new LinkedHashMap<>();
+        first.put("privateNote", "hidden");
+        first.put("nested", nested);
+        Map<String, Object> properties = new LinkedHashMap<>();
+        properties.put("first", first);
+        properties.put("second", Collections.singletonMap("nested", Collections.singletonMap("secret", "hidden")));
+        properties.put("array", Collections.singletonList(Collections.singletonMap("privateNote", "visible")));
+        properties.put("scalar", "visible");
+
+        Map<String, Object> filtered = policy("/*/privateNote", "/*/*/secret").filter(resource(true), properties);
+
+        assertEquals(Collections.singletonMap("nested", Collections.singletonMap("public", "visible")), filtered.get("first"));
+        assertEquals(Collections.singletonMap("nested", Collections.emptyMap()), filtered.get("second"));
+        assertEquals(properties.get("array"), filtered.get("array"));
+        assertEquals("visible", filtered.get("scalar"));
+        assertEquals("hidden", first.get("privateNote"));
+        assertEquals("hidden", nested.get("secret"));
+        assertTrue(policy("/*").filter(resource(true), properties).isEmpty());
+        assertFalse(properties.isEmpty());
+        assertSame(properties, policy("/*").filter(resource(false), properties));
+    }
+
+    @Test
     void rejectsMalformedPolicies() {
-        for (String path : Arrays.asList(null, "", "private", "/private/*", "/private/~2", "/private/~")) {
+        for (String path : Arrays.asList(null, "", "private", "/private/ma*", "/private/**", "/pre*fix/child",
+            "/private/~2", "/private/~")) {
             assertThrows(IllegalArgumentException.class, () -> policy(path));
         }
         ModelExportExclusionPolicy policy = new ModelExportExclusionPolicy();

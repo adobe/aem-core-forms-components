@@ -39,18 +39,48 @@ therefore applies across multiple forms without referencing their content paths.
 All matching factory configurations apply; a narrower rule cannot re-enable an
 excluded property.
 
-`excludedProperties` contains exact JSON Pointers relative to the component's
-`properties` map, not the whole model. For example:
+Different component types can have different exclusions. Each factory instance
+pairs its own `resourceTypes` with its own `excludedProperties`; the lists are not
+combined across instances. For example, alongside the form-container policy
+above, deploy
+`com.adobe.cq.forms.core.components.internal.form.ModelExportExclusionPolicy~panels.cfg.json`:
+
+```json
+{
+  "resourceTypes": [
+    "core/fd/components/form/panelcontainer/v1/panelcontainer"
+  ],
+  "excludedProperties": [
+    "/panelNote"
+  ]
+}
+```
+
+The form-container policy removes the configured email recipients only from
+matching form containers. This second policy removes `panelNote` only from
+matching panels, including panels nested inside other panels. A `panelNote` on
+the form container or an unrelated field is unaffected by the panel policy.
+
+`excludedProperties` contains JSON Pointer paths relative to the component's
+`properties` map, not the whole model, with a `*` extension for matching any
+single map-key segment. For example:
 
 | Pointer | Effect |
 | --- | --- |
 | `/internalNote` | Removes the direct `internalNote` property. |
 | `/fd:submit/email/mailto` | Removes only the nested recipient property, including an array of recipients. |
+| `/fd:submit/*` | Removes all immediate children of `fd:submit`, retaining the parent as an empty object. |
+| `/fd:submit/*/mailto` | Removes `mailto` from each immediate child map of `fd:submit`, leaving other keys unchanged. |
 | `/custom/a~1b` | Removes the key `a/b` inside `custom`; `~1` escapes `/` and `~0` escapes `~`. |
 
-Both settings require at least one entry. Wildcards and malformed pointers are
-rejected. Missing properties and non-map branches are left unchanged. Array
-elements are not traversed: remove the array-valued property as a whole.
+Both settings require at least one entry. A wildcard occupies a complete segment;
+partial patterns such as `mail*`, recursive `**` patterns, and malformed pointers
+are rejected. Multiple wildcard segments are supported, but each matches only
+one level. Resource types still use Sling inheritance, not wildcard matching.
+Missing properties and non-map branches are left unchanged. Array elements are
+not traversed: remove the array-valued property as a whole. A terminal wildcard
+removes all matching map entries, including entries whose values are arrays,
+scalars, or null, without changing stored data.
 Invalid updates log an error and retain the last valid active policy. An invalid
 initial configuration fails activation and does not provide an active policy;
 check configuration/component status before considering the policy deployed.
