@@ -146,7 +146,7 @@ public class RecaptchaImpl extends AbstractCaptchaImpl implements Captcha {
                 LOGGER.error("[AF] [Captcha] [RECAPTCHA] Error while fetching cloud configuration to resolve display mode.", e);
             }
         }
-        if ("v3".equals(version)) {
+        if ("v3".equals(version) || ("v2".equals(version) && "invisible".equals(getSize()))) {
             captchaDisplayMode = CaptchaDisplayMode.INVISIBLE;
         }
         return captchaDisplayMode.getValue();

@@ -17,10 +17,17 @@ package com.adobe.cq.forms.core.components.internal.models.v1.form;
 
 import java.util.Map;
 
+import javax.json.Json;
+import javax.json.JsonObject;
+import javax.json.JsonReader;
+
+import org.apache.sling.api.resource.ModifiableValueMap;
 import org.apache.sling.api.resource.Resource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mockito;
 
 import com.adobe.aemds.guide.model.HCaptchaConfiguration;
@@ -32,6 +39,7 @@ import com.adobe.cq.forms.core.Utils;
 import com.adobe.cq.forms.core.components.internal.form.FormConstants;
 import com.adobe.cq.forms.core.components.models.form.Captcha;
 import com.adobe.cq.forms.core.components.models.form.FieldType;
+import com.adobe.cq.forms.core.components.views.Views;
 import com.adobe.cq.forms.core.context.FormsCoreComponentTestContext;
 import io.wcm.testing.mock.aem.junit5.AemContext;
 import io.wcm.testing.mock.aem.junit5.AemContextExtension;
@@ -193,6 +201,66 @@ public class RecaptchaImplTest {
         when(reCaptchaConfiguration.version()).thenReturn("enterprise");
         Captcha recaptcha = Utils.getComponentUnderTest(PATH_RECAPTCHA, Captcha.class, context);
         assertEquals("visible", recaptcha.getCaptchaDisplayMode());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "v2, normal, visible",
+        "v2, compact, visible",
+        "v2, invisible, invisible",
+        "v2, , visible",
+        "v3, normal, invisible",
+        "v3, compact, invisible",
+        "v3, invisible, invisible",
+        "v3, , invisible",
+        "enterprise, normal, visible",
+        "enterprise, compact, visible",
+        "enterprise, invisible, visible",
+        "enterprise, , visible",
+        ", normal, visible",
+        ", compact, visible",
+        ", invisible, visible",
+        ", , visible"
+    })
+    void testDisplayModeForVersionAndSizeCombinations(String version, String size, String expectedMode) {
+        when(reCaptchaConfiguration.version()).thenReturn(version);
+        ModifiableValueMap properties = context.resourceResolver().getResource(PATH_RECAPTCHA).adaptTo(ModifiableValueMap.class);
+        if (size == null) {
+            properties.remove("recaptchaSize");
+        } else {
+            properties.put("recaptchaSize", size);
+        }
+        Captcha recaptcha = Utils.getComponentUnderTest(PATH_RECAPTCHA, Captcha.class, context);
+        assertEquals(expectedMode, recaptcha.getCaptchaDisplayMode());
+        assertEquals(Boolean.TRUE, recaptcha.isRequired());
+    }
+
+    @Test
+    void testV2InvisibleJSONExport() {
+        when(reCaptchaConfiguration.version()).thenReturn("v2");
+        when(reCaptchaConfiguration.siteKey()).thenReturn("test-site-key");
+        when(reCaptchaConfiguration.keyType()).thenReturn("checkbox");
+        context.resourceResolver().getResource(PATH_RECAPTCHA).adaptTo(ModifiableValueMap.class).put("recaptchaSize", "invisible");
+        Captcha recaptcha = Utils.getComponentUnderTest(PATH_RECAPTCHA, Captcha.class, context);
+
+        try (JsonReader reader = Json.createReader(Utils.getJson(recaptcha, Views.Publish.class))) {
+            JsonObject exported = reader.readObject();
+            JsonObject captcha = exported.getJsonObject("properties").getJsonObject("fd:captcha");
+            assertEquals("invisible", exported.getString("captchaDisplayMode"));
+            assertEquals("captcha", exported.getString("fieldType"));
+            assertEquals(true, exported.getBoolean("visible"));
+            assertEquals("recaptcha", captcha.getString("provider"));
+            assertEquals(Json.createObjectBuilder()
+                .add("siteKey", "test-site-key")
+                .add("uri", "https://www.recaptcha.net/recaptcha/api.js")
+                .add("size", "invisible")
+                .add("theme", "light")
+                .add("type", "image")
+                .add("version", "v2")
+                .add("keyType", "checkbox")
+                .build(), captcha.getJsonObject("config"));
+        }
+        assertEquals(Boolean.TRUE, recaptcha.isRequired());
     }
 
     @Test
