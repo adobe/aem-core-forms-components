@@ -199,6 +199,10 @@ describe("Form with File Input V-4 - Basic Tests", () => {
         cy.toggleDescriptionTooltip(bemBlock, 'fileinput_tooltip_scenario_test');
     });
 
+    it("should associate description, short description and error message with the attach button for screen readers", () => {
+        cy.checkFileInputAriaDescribedBy(formContainer, 'fileinput_tooltip_scenario_test');
+    });
+
     it("decoration element should not have same class name", () => {
         expect(formContainer, "formcontainer is initialized").to.not.be.null;
         cy.wrap().then(() => {

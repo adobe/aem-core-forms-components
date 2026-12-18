@@ -2831,6 +2831,38 @@
                     </submit>
                 </panelcontainer_136878698>
             </verticaltabs>
+            <headingLevelSimplePanel
+                jcr:primaryType="nt:unstructured"
+                jcr:title="Simple panel heading"
+                sling:resourceType="forms-components-examples/components/form/panelcontainer"
+                fieldType="panel"
+                hideTitle="false"
+                layout="simple"
+                name="headingLevelSimplePanel"
+                visible="{Boolean}true">
+                <textinput
+                    jcr:primaryType="nt:unstructured"
+                    jcr:title="Simple panel field"
+                    sling:resourceType="forms-components-examples/components/form/textinput"
+                    fieldType="text-input"
+                    name="headingLevelSimpleField"/>
+            </headingLevelSimplePanel>
+            <headingLevelResponsivePanel
+                jcr:primaryType="nt:unstructured"
+                jcr:title="Responsive Grid panel heading"
+                sling:resourceType="forms-components-examples/components/form/panelcontainer"
+                fieldType="panel"
+                hideTitle="false"
+                layout="responsiveGrid"
+                name="headingLevelResponsivePanel"
+                visible="{Boolean}true">
+                <textinput
+                    jcr:primaryType="nt:unstructured"
+                    jcr:title="Responsive Grid panel field"
+                    sling:resourceType="forms-components-examples/components/form/textinput"
+                    fieldType="text-input"
+                    name="headingLevelResponsiveField"/>
+            </headingLevelResponsivePanel>
             <signerInfo
                 jcr:primaryType="nt:unstructured"
                 firstSignerFormFiller="true"
