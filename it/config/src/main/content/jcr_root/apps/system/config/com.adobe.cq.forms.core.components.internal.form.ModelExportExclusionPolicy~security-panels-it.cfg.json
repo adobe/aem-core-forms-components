@@ -1,0 +1,14 @@
+{
+  "resourceTypes": [
+    "core/fd/components/form/panelcontainer/v1/panelcontainer"
+  ],
+  "excludedProperties": [
+    "/fd:submit",
+    "/restEndpointPostUrl",
+    "/restEndpointConfigPath",
+    "/workflowModel",
+    "/schemaRef",
+    "/fd:schemaRef",
+    "/panelNote"
+  ]
+}
