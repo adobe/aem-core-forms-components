@@ -17,7 +17,7 @@
 
 describe('Resource-type-scoped model export exclusions', () => {
     const root = '/content/forms/af/core-components-it/samples';
-    const excluded = ['fd:submit', 'restEndpointPostUrl', 'restEndpointConfigPath', 'workflowModel', 'schemaRef', 'fd:schemaRef'];
+    const excluded = ['restEndpointPostUrl', 'restEndpointConfigPath', 'workflowModel', 'schemaRef', 'fd:schemaRef'];
     const pages = ['actions/submit/email', 'container/custom', 'databinding/basic', 'panelcontainer/complex'];
     const stored = {};
     const auth = {
@@ -41,7 +41,30 @@ describe('Resource-type-scoped model export exclusions', () => {
             if (component.fieldType === 'form' || component.fieldType === 'panel') {
                 excluded.forEach(property => expect(component.properties || {}, component.name || component.fieldType)
                     .not.to.have.property(property));
+                if (Object.prototype.hasOwnProperty.call(component.properties || {}, 'fd:submit')) {
+                    expect(component.properties['fd:submit']).to.deep.equal({});
+                }
             }
+        });
+    }
+
+    function checkPolicyIsolation(model, submissionView = false) {
+        const nodes = components(model);
+        const raw = stored['panelcontainer/complex'];
+        const cases = [
+            [model, raw, 'formNote'],
+            [nodes.find(node => node.name === 'panelcontainer1674624317616'), raw.panelcontainer1, 'panelNote'],
+            [nodes.find(node => node.name === 'panelcontainer1675236396214'), raw.panelcontainer1.panelcontainer2, 'panelNote'],
+            [nodes.find(node => node.name === 'textinput1674624776287'), raw.panelcontainer1.textinput, null]
+        ];
+        cases.forEach(([component, authored, excludedProperty]) => {
+            ['formNote', 'panelNote'].forEach(property => {
+                if (!submissionView && property === excludedProperty) {
+                    expect(component.properties, component.name || component.fieldType).not.to.have.property(property);
+                } else {
+                    expect(component.properties, component.name || component.fieldType).to.have.property(property, authored[property]);
+                }
+            });
         });
     }
 
@@ -64,6 +87,7 @@ describe('Resource-type-scoped model export exclusions', () => {
             const inner = nodes.find(node => node.name === 'panelcontainer1675236396214');
             expect(outer.properties.workflowModel).to.equal(stored[page].panelcontainer1.workflowModel);
             expect(inner.properties.schemaRef).to.equal(stored[page].panelcontainer1.panelcontainer2.schemaRef);
+            checkPolicyIsolation(model, true);
         }
     }
 
@@ -91,9 +115,24 @@ describe('Resource-type-scoped model export exclusions', () => {
             expect(outer.panelcontainer2.schemaRef)
                 .to.equal('/content/dam/formsanddocuments/security-test-inner-schema.json');
         });
+
+        it('stores the contrasting properties used by the independent factory policies', () => {
+            const form = stored['panelcontainer/complex'];
+            [
+                [form, 'form-private', 'form-visible'],
+                [form.panelcontainer1, 'outer-visible', 'outer-private'],
+                [form.panelcontainer1.panelcontainer2, 'inner-visible', 'inner-private'],
+                [form.panelcontainer1.textinput, 'field-form-visible', 'field-panel-visible']
+            ].forEach(([component, formNote, panelNote]) => {
+                expect(component.formNote).to.equal(formNote);
+                expect(component.panelNote).to.equal(panelNote);
+            });
+            expect(form.dorTemplateRef).to.equal('private-form-template');
+            expect(form.panelcontainer1.dorExcludeTitle).to.equal(true);
+        });
     });
 
-    describe('with the always-on OOTB resource-type policy', () => {
+    describe('with the always-on OOTB resource-type policies', () => {
         pages.forEach(page => {
             it(`filters ordinary ${page} component exports`, () => {
                 request(`${componentPath(page)}.model.json`).then(({body}) => checkFiltered(body, page));
@@ -128,6 +167,26 @@ describe('Resource-type-scoped model export exclusions', () => {
                 expect(outer.properties).not.to.have.property('workflowModel');
                 expect(inner.properties).not.to.have.property('schemaRef');
                 expect(field.properties.workflowModel).to.equal('Unmatched field property');
+            });
+        });
+
+        it('applies distinct form and panel factory policies without crossing component types', () => {
+            request(`${componentPath('panelcontainer/complex')}.model.json`)
+                .then(({body}) => checkPolicyIsolation(body));
+            request(`${contextPath}${root}/panelcontainer/complex.model.json`).then(({body}) => {
+                checkPolicyIsolation(components(body).find(component => component.fieldType === 'form'));
+            });
+        });
+
+        it('applies a property wildcard only to the matching component and preserves submission exports', () => {
+            const url = `${componentPath('panelcontainer/complex')}.model.json`;
+            request(url).then(({body}) => {
+                expect(body.properties['fd:dor']).to.deep.equal({});
+                const panel = components(body).find(component => component.name === 'panelcontainer1674624317616');
+                expect(panel.properties['fd:dor']).to.deep.equal({dorExcludeTitle: true});
+            });
+            request(url, submission).then(({body}) => {
+                expect(body.properties['fd:dor']).to.deep.equal({dorTemplateRef: 'private-form-template'});
             });
         });
 

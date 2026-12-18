@@ -81,6 +81,7 @@ class ModelExportExclusionPolicyTest {
     void excludesAllChildrenWithoutRemovingTheirParentOrChangingSource() {
         Map<String, Object> submission = new LinkedHashMap<>();
         submission.put("email", Collections.singletonMap("mailto", "recipient@example.com"));
+        submission.put("a", Collections.singletonMap("b", Collections.singletonMap("c", "hidden")));
         submission.put("actionType", "email");
         submission.put("recipients", Arrays.asList("first@example.com", "second@example.com"));
         submission.put("optional", null);
