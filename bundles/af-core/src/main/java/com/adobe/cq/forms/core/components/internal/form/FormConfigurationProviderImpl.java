@@ -16,6 +16,9 @@
 
 package com.adobe.cq.forms.core.components.internal.form;
 
+import java.util.List;
+import java.util.Map;
+
 import org.apache.jackrabbit.JcrConstants;
 import org.apache.sling.api.resource.Resource;
 import org.apache.sling.api.resource.ValueMap;
@@ -24,13 +27,12 @@ import org.apache.sling.models.annotations.Model;
 import org.apache.sling.models.annotations.injectorspecific.InjectionStrategy;
 import org.apache.sling.models.annotations.injectorspecific.OSGiService;
 import org.apache.sling.models.annotations.injectorspecific.SlingObject;
-import org.apache.sling.models.annotations.injectorspecific.ValueMapValue;
 
 import com.adobe.cq.forms.core.components.models.form.FormConfigurationProvider;
 
 @Model(
     adaptables = { Resource.class },
-    adapters = FormConfigurationProvider.class)
+    adapters = { FormConfigurationProvider.class, FormConfigurationProviderImpl.class })
 public class FormConfigurationProviderImpl implements FormConfigurationProvider {
 
     private static final String CUSTOM_FUNCTION_CONFIG_BUCKET_NAME = "settings/cloudconfigs";
@@ -43,9 +45,21 @@ public class FormConfigurationProviderImpl implements FormConfigurationProvider 
     @SlingObject
     private Resource resource;
 
-    @OSGiService
-    @ValueMapValue(injectionStrategy = InjectionStrategy.OPTIONAL)
+    @OSGiService(injectionStrategy = InjectionStrategy.OPTIONAL)
     private ConfigurationResourceResolver configurationResourceResolver;
+
+    @OSGiService(injectionStrategy = InjectionStrategy.OPTIONAL)
+    private List<ModelExportExclusionPolicy> modelExportExclusionPolicies;
+
+    public Map<String, Object> filterExportedProperties(Map<String, Object> properties) {
+        Map<String, Object> filtered = properties;
+        if (modelExportExclusionPolicies != null) {
+            for (ModelExportExclusionPolicy policy : modelExportExclusionPolicies) {
+                filtered = policy.filter(resource, filtered);
+            }
+        }
+        return filtered;
+    }
 
     @Override
     public String getCustomFunctionModuleUrl() {

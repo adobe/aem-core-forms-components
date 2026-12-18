@@ -11,12 +11,19 @@
         <guideContainer
             fd:version="2.1"
             fieldType="form"
+            dorTemplateRef="private-form-template"
+            formNote="form-private"
+            panelNote="form-visible"
             jcr:primaryType="nt:unstructured"
             sling:resourceType="forms-components-examples/components/form/container">
             <panelcontainer1
                     jcr:primaryType="nt:unstructured"
                     jcr:title="Panel"
                     sling:resourceType="forms-components-examples/components/form/panelcontainer"
+                    workflowModel="/var/workflow/models/security-test-outer"
+                    dorExcludeTitle="{Boolean}true"
+                    formNote="outer-visible"
+                    panelNote="outer-private"
                     description="&lt;p>my outer panel long description&lt;/p>&#xd;&#xa;"
                     enabled="{Boolean}true"
                     fieldType="panel"
@@ -32,6 +39,9 @@
                         jcr:primaryType="nt:unstructured"
                         jcr:title="Text Input"
                         sling:resourceType="forms-components-examples/components/form/textinput"
+                        workflowModel="Unmatched field property"
+                        formNote="field-form-visible"
+                        panelNote="field-panel-visible"
                         fieldType="text-input"
                         name="textinput1674624776287"/>
                 <numberinput
@@ -44,6 +54,9 @@
                         jcr:primaryType="nt:unstructured"
                         jcr:title="Panel"
                         sling:resourceType="forms-components-examples/components/form/panelcontainer"
+                        schemaRef="/content/dam/formsanddocuments/security-test-inner-schema.json"
+                        formNote="inner-visible"
+                        panelNote="inner-private"
                         enabled="{Boolean}true"
                         fieldType="panel"
                         maxOccur="-1"

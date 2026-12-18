@@ -34,7 +34,7 @@ function selectTrigger(context) {
     }
     if (ref.startsWith('refs/heads/')) {
         const branch = ref.slice('refs/heads/'.length);
-        if (eventName === 'workflow_dispatch' || ['master', 'release/650'].includes(branch)) {
+        if (eventName === 'workflow_dispatch' || ['master', 'dev', 'release/650'].includes(branch)) {
             return { parameters: { branch }, revision: sha };
         }
     } else if (ref.startsWith('refs/tags/')) {

@@ -168,6 +168,9 @@ public class FormStructureParserImpl implements FormStructureParser {
                 request.setAttribute(FormConstants.REQ_ATTR_PUBLISH_VIEW, Boolean.TRUE);
             }
             objectWriter = mapper.writerWithView(Views.Publish.class);
+            if (isSubmissionView) {
+                objectWriter = objectWriter.withAttribute(FormConstants.X_ADOBE_FORM_DEFINITION, FormConstants.FORM_DEFINITION_SUBMISSION);
+            }
             objectWriter.getFactory().setCharacterEscapes(htmlCharacterEscapes);
             objectWriter.writeValue(writer, formContainer);
             result = writer.toString();

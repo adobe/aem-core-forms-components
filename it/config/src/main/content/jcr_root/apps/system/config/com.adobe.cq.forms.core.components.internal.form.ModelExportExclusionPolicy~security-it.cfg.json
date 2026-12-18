@@ -1,0 +1,15 @@
+{
+  "resourceTypes": [
+    "core/fd/components/form/container/v2/container"
+  ],
+  "excludedProperties": [
+    "/fd:submit/*",
+    "/fd:dor/*",
+    "/restEndpointPostUrl",
+    "/restEndpointConfigPath",
+    "/workflowModel",
+    "/schemaRef",
+    "/fd:schemaRef",
+    "/formNote"
+  ]
+}

@@ -55,6 +55,7 @@ import com.adobe.aemds.guide.utils.GuideUtils;
 import com.adobe.cq.forms.core.components.datalayer.FormComponentData;
 import com.adobe.cq.forms.core.components.internal.datalayer.ComponentDataImpl;
 import com.adobe.cq.forms.core.components.internal.form.FeatureToggleConstants;
+import com.adobe.cq.forms.core.components.internal.form.FormConfigurationProviderImpl;
 import com.adobe.cq.forms.core.components.internal.form.FormConstants;
 import com.adobe.cq.forms.core.components.internal.form.ReservedProperties;
 import com.adobe.cq.forms.core.components.internal.models.v1.form.SignerInfoImpl;
@@ -73,7 +74,9 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.core.JsonStreamContext;
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.JsonSerializer;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -83,6 +86,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 
 import static com.adobe.cq.forms.core.components.util.ComponentUtils.isAuthorMode;
 import static com.adobe.cq.forms.core.components.util.ComponentUtils.isToggleEnabled;
+import static com.adobe.cq.forms.core.components.util.ComponentUtils.shouldIncludeSubmitProperties;
 
 public class AbstractFormComponentImpl extends AbstractComponentImpl implements FormComponent {
     @ValueMapValue(injectionStrategy = InjectionStrategy.OPTIONAL, name = ReservedProperties.PN_DATAREF)
@@ -329,6 +333,7 @@ public class AbstractFormComponentImpl extends AbstractComponentImpl implements 
         || (obj.getValue() instanceof String[] && ((String[]) obj.getValue()).length > 0);
 
     @Override
+    @JsonSerialize(using = PropertiesSerializer.class)
     public @NotNull Map<String, Object> getProperties() {
         Map<String, Object> properties = new LinkedHashMap<>();
         Map<String, Object> customProperties = getCustomProperties();
@@ -621,6 +626,47 @@ public class AbstractFormComponentImpl extends AbstractComponentImpl implements 
             }
         }
         return componentData;
+    }
+
+    private static class PropertiesSerializer extends JsonSerializer<Map<String, Object>> {
+        @Override
+        public void serialize(Map<String, Object> properties, JsonGenerator generator, SerializerProvider serializers)
+            throws IOException {
+            Object owner = generator.getCurrentValue();
+            if (!(owner instanceof AbstractFormComponentImpl)) {
+                throw JsonMappingException.from(generator, "Form properties require a component serialization context");
+            }
+            Resource componentResource = ((AbstractFormComponentImpl) owner).resource;
+            FormConfigurationProviderImpl configuration = componentResource
+                .adaptTo(FormConfigurationProviderImpl.class);
+            if (configuration == null) {
+                throw JsonMappingException.from(generator, "Unable to resolve the form export configuration");
+            }
+            serializers.defaultSerializeValue(isSubmissionExport(generator, serializers) ? properties
+                : configuration.filterExportedProperties(properties), generator);
+        }
+
+        private boolean isSubmissionExport(JsonGenerator generator, SerializerProvider serializers) {
+            if (FormConstants.FORM_DEFINITION_SUBMISSION
+                .equals(serializers.getAttribute(FormConstants.X_ADOBE_FORM_DEFINITION))) {
+                return true;
+            }
+            // Resource-adapted children inherit the enclosing request model's export context.
+            for (JsonStreamContext context = generator.getOutputContext(); context != null; context = context
+                .getParent()) {
+                Object component = context.getCurrentValue();
+                if (component instanceof AbstractFormComponentImpl
+                    && shouldIncludeSubmitProperties(((AbstractFormComponentImpl) component).request)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        @Override
+        public boolean isEmpty(SerializerProvider serializers, Map<String, Object> properties) {
+            return properties == null || properties.isEmpty();
+        }
     }
 
     private static class DataRefSerializer extends JsonSerializer<String> {

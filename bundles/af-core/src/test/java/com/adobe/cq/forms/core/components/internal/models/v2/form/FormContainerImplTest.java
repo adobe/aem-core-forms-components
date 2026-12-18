@@ -16,7 +16,9 @@
 package com.adobe.cq.forms.core.components.internal.models.v2.form;
 
 import java.lang.reflect.Method;
+import java.util.Arrays;
 import java.util.Base64;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -55,12 +57,15 @@ import com.adobe.cq.export.json.SlingModelFilter;
 import com.adobe.cq.forms.core.Utils;
 import com.adobe.cq.forms.core.components.internal.form.FeatureToggleConstants;
 import com.adobe.cq.forms.core.components.internal.form.FormConstants;
+import com.adobe.cq.forms.core.components.internal.form.ModelExportExclusionPolicy;
 import com.adobe.cq.forms.core.components.internal.form.ReservedProperties;
 import com.adobe.cq.forms.core.components.models.form.AutoSaveConfiguration;
 import com.adobe.cq.forms.core.components.models.form.FieldType;
 import com.adobe.cq.forms.core.components.models.form.FormClientLibManager;
+import com.adobe.cq.forms.core.components.models.form.FormConfigurationProvider;
 import com.adobe.cq.forms.core.components.models.form.FormContainer;
 import com.adobe.cq.forms.core.components.models.form.FormMetaData;
+import com.adobe.cq.forms.core.components.models.form.FormStructureParser;
 import com.adobe.cq.forms.core.components.models.form.TextInput;
 import com.adobe.cq.forms.core.components.models.form.ThankYouOption;
 import com.adobe.cq.forms.core.components.views.Views;
@@ -842,6 +847,233 @@ public class FormContainerImplTest {
         // Register and inject mocks
         context.registerService(HttpClientBuilderFactory.class, mockClientBuilderFactory);
         Utils.setInternalState(formContainer, "clientBuilderFactory", mockClientBuilderFactory);
+    }
+
+    @Test
+    void testConfiguredExclusionsCoverResourceAndEmbeddedExportsWithoutSubmissionMarker() throws Exception {
+        context.registerInjectActivateService(new ModelExportExclusionPolicy(), "resourceTypes",
+            new String[] { "core/fd/components/form/container/v2/container" }, "excludedProperties",
+            new String[] { "/fd:submit/email/mailto" });
+        context.registerInjectActivateService(new ModelExportExclusionPolicy(), "resourceTypes",
+            new String[] { "core/fd/components/form/container/v2/container" }, "excludedProperties",
+            new String[] { "/fd:submit/email/from" });
+        context.resourceResolver().getResource(PATH_FORM_SUBMISSION_VIEW).adaptTo(ModifiableValueMap.class)
+            .put("sling:resourceType", "core/fd/components/form/container/v2/container");
+        Resource resource = context.currentResource(PATH_FORM_SUBMISSION_VIEW);
+        FormContainer resourceModel = resource.adaptTo(FormContainer.class);
+        Resource secondForm = context.resourceResolver().getResource(PATH_FORM_1);
+        ModifiableValueMap secondFormProperties = secondForm.adaptTo(ModifiableValueMap.class);
+        secondFormProperties.put("actionName", "email");
+        secondFormProperties.put("mailto", new String[] { "second@example.com" });
+        secondFormProperties.put("subject", "Second form");
+        ObjectMapper mapper = new ObjectMapper();
+
+        for (FormContainer model : new FormContainer[] { resourceModel, secondForm.adaptTo(FormContainer.class) }) {
+            for (Class<? extends Views.Publish> view : Arrays.asList(Views.Publish.class, Views.Author.class)) {
+                JsonNode exported = mapper.readTree(mapper.writerWithView(view).writeValueAsString(model));
+                JsonNode email = exported.path("properties").path("fd:submit").path("email");
+                assertFalse(email.has("mailto"));
+                assertFalse(email.has("from"));
+                assertTrue(email.has("subject"));
+                Map<?, ?> rawEmail = (Map<?, ?>) ((Map<?, ?>) model.getProperties().get("fd:submit")).get("email");
+                assertNotNull(rawEmail.get("mailto"));
+            }
+        }
+        FormStructureParser parser = resource.adaptTo(FormStructureParser.class);
+        assertNotNull(parser);
+        JsonNode embedded = mapper.readTree(parser.getFormDefinition());
+        assertFalse(embedded.path("properties").path("fd:submit").path("email").has("mailto"));
+        assertTrue(embedded.path("properties").path("fd:submit").path("email").has("subject"));
+        assertNotNull(resource.getValueMap().get("mailto"));
+    }
+
+    @Test
+    void testSubmissionMarkersBypassExclusionsAcrossNestedExports() throws Exception {
+        String containerType = "core/fd/components/form/container/v2/container";
+        String panelType = "core/fd/components/form/panelcontainer/v1/panelcontainer";
+        String fieldType = "core/fd/components/form/textinput/v1/textinput";
+        context.registerInjectActivateService(new ModelExportExclusionPolicy(),
+            "resourceTypes", new String[] { containerType, panelType, fieldType },
+            "excludedProperties", new String[] { "/fd:submit/*/mailto", "/privateNote" });
+        Resource resource = context.resourceResolver().getResource(PATH_FORM_SUBMISSION_VIEW);
+        ModifiableValueMap formProperties = resource.adaptTo(ModifiableValueMap.class);
+        formProperties.put("sling:resourceType", containerType);
+        formProperties.put("privateNote", "form-private");
+        String outer = PATH_FORM_SUBMISSION_VIEW + "/submission-outer";
+        context.create().resource(outer, "sling:resourceType", panelType, "fieldType", "panel", "name", "outer",
+            "privateNote", "outer-private");
+        context.create().resource(outer + "/inner", "sling:resourceType", panelType, "fieldType", "panel", "name", "inner",
+            "privateNote", "inner-private");
+        context.create().resource(outer + "/inner/email", "sling:resourceType", fieldType, "fieldType", "text-input", "name", "email",
+            "privateNote", "field-private");
+        ObjectMapper mapper = new ObjectMapper();
+        JsonNode recipients = mapper.valueToTree(formProperties.get("mailto"));
+        Set<String> notes = new HashSet<>(Arrays.asList("form-private", "outer-private", "inner-private", "field-private"));
+        String previous = System.getProperty(FeatureToggleConstants.FT_SKIP_ITEMS_MAP);
+        try {
+            for (boolean attribute : new boolean[] { false, true }) {
+                context.request().setHeader(FormConstants.X_ADOBE_FORM_DEFINITION,
+                    attribute ? "" : FormConstants.FORM_DEFINITION_SUBMISSION);
+                context.request().removeAttribute(FormConstants.X_ADOBE_FORM_DEFINITION);
+                if (attribute) {
+                    context.request().setAttribute(FormConstants.X_ADOBE_FORM_DEFINITION, FormConstants.FORM_DEFINITION_SUBMISSION);
+                }
+                for (boolean flatItems : new boolean[] { false, true }) {
+                    System.setProperty(FeatureToggleConstants.FT_SKIP_ITEMS_MAP, Boolean.toString(flatItems));
+                    FormContainer requestModel = Utils.getComponentUnderTest(PATH_FORM_SUBMISSION_VIEW, FormContainerImpl.class, context);
+                    for (Class<? extends Views.Publish> view : Arrays.asList(Views.Publish.class, Views.Author.class)) {
+                        JsonNode exported = mapper.readTree(mapper.writerWithView(view).writeValueAsString(requestModel));
+                        assertEquals(recipients, exported.path("properties").path("fd:submit").path("email").get("mailto"));
+                        assertEquals(notes, new HashSet<>(exported.findValuesAsText("privateNote")));
+                    }
+                    FormStructureParser parser = context.request().adaptTo(FormStructureParser.class);
+                    assertNotNull(parser);
+                    JsonNode embedded = mapper.readTree(parser.getFormDefinition());
+                    assertEquals(recipients, embedded.path("properties").path("fd:submit").path("email").get("mailto"));
+                    assertEquals(notes, new HashSet<>(embedded.findValuesAsText("privateNote")));
+                    FormContainer resourceModel = resource.adaptTo(FormContainer.class);
+                    JsonNode siblings = mapper.readTree(mapper.writeValueAsString(Arrays.asList(requestModel, resourceModel)));
+                    assertEquals(notes, new HashSet<>(siblings.get(0).findValuesAsText("privateNote")));
+                    assertTrue(siblings.get(1).findValues("privateNote").isEmpty());
+                    assertFalse(siblings.get(1).path("properties").path("fd:submit").path("email").has("mailto"));
+                }
+            }
+        } finally {
+            if (previous == null) {
+                System.clearProperty(FeatureToggleConstants.FT_SKIP_ITEMS_MAP);
+            } else {
+                System.setProperty(FeatureToggleConstants.FT_SKIP_ITEMS_MAP, previous);
+            }
+        }
+        assertEquals("form-private", resource.getValueMap().get("privateNote"));
+        assertEquals(recipients, mapper.valueToTree(resource.getValueMap().get("mailto")));
+    }
+
+    @Test
+    void testEdgeDeliveryEmbeddedExportBypassesConfiguredExclusions() throws Exception {
+        context.registerInjectActivateService(new ModelExportExclusionPolicy(),
+            "resourceTypes", new String[] { "core/fd/components/form/container/v2/container" },
+            "excludedProperties", new String[] { "/privateNote" });
+        Resource resource = context.resourceResolver().getResource(PATH_FORM_SUBMISSION_VIEW);
+        ModifiableValueMap properties = resource.adaptTo(ModifiableValueMap.class);
+        properties.put("sling:resourceType", "core/fd/components/form/container/v2/container");
+        properties.put("privateNote", "submission-only");
+        FormContainer requestModel = Utils.getComponentUnderTest(PATH_FORM_SUBMISSION_VIEW, FormContainerImpl.class, context);
+        ObjectMapper mapper = new ObjectMapper();
+        assertFalse(mapper.readTree(Utils.getJson(requestModel, Views.Publish.class)).path("properties").has("privateNote"));
+        context.request().setAttribute("com.adobe.aem.wcm.franklin.internal.servlets.FranklinDeliveryServlet", Boolean.TRUE);
+        FormStructureParser parser = context.request().adaptTo(FormStructureParser.class);
+        assertNotNull(parser);
+        JsonNode embedded = mapper.readTree(parser.getFormDefinition());
+        assertEquals("submission-only", embedded.path("properties").path("privateNote").asText());
+    }
+
+    @Test
+    void testDistinctFactoryPoliciesKeepComponentExclusionsIsolated() throws Exception {
+        String panelType = "core/fd/components/form/panelcontainer/v1/panelcontainer";
+        String proxyType = "test/components/scoped-panel";
+        context.create().resource("/apps/" + proxyType, "sling:resourceSuperType", panelType);
+        context.registerInjectActivateService(new ModelExportExclusionPolicy(),
+            "resourceTypes", new String[] { "core/fd/components/form/container/v2/container" },
+            "excludedProperties", new String[] { "/formNote" });
+        context.registerInjectActivateService(new ModelExportExclusionPolicy(),
+            "resourceTypes", new String[] { panelType },
+            "excludedProperties", new String[] { "/panelNote" });
+        Resource form = context.resourceResolver().getResource(PATH_FORM_1);
+        form.adaptTo(ModifiableValueMap.class).put("formNote", "form-private");
+        form.adaptTo(ModifiableValueMap.class).put("panelNote", "form-visible");
+        String outer = PATH_FORM_1 + "/scoped-outer";
+        context.create().resource(outer, "sling:resourceType", proxyType, "fieldType", "panel", "name", "outer",
+            "formNote", "outer-visible", "panelNote", "outer-private");
+        context.create().resource(outer + "/inner", "sling:resourceType", proxyType, "fieldType", "panel", "name", "inner",
+            "formNote", "inner-visible", "panelNote", "inner-private");
+        context.create().resource(outer + "/inner/email", "sling:resourceType",
+            "core/fd/components/form/textinput/v1/textinput", "fieldType", "text-input", "name", "email",
+            "formNote", "field-form-visible", "panelNote", "field-panel-visible");
+        String previous = System.getProperty(FeatureToggleConstants.FT_SKIP_ITEMS_MAP);
+        try {
+            for (boolean flatItems : new boolean[] { false, true }) {
+                System.setProperty(FeatureToggleConstants.FT_SKIP_ITEMS_MAP, Boolean.toString(flatItems));
+                FormContainer model = Utils.getComponentUnderTest(PATH_FORM_1, FormContainerImpl.class, context);
+                for (Class<? extends Views.Publish> view : Arrays.asList(Views.Publish.class, Views.Author.class)) {
+                    JsonNode exported = new ObjectMapper().readTree(Utils.getJson(model, view));
+                    assertEquals(new HashSet<>(Arrays.asList("outer-visible", "inner-visible", "field-form-visible")),
+                        new HashSet<>(exported.findValuesAsText("formNote")));
+                    assertEquals(new HashSet<>(Arrays.asList("form-visible", "field-panel-visible")),
+                        new HashSet<>(exported.findValuesAsText("panelNote")));
+                }
+            }
+        } finally {
+            if (previous == null) {
+                System.clearProperty(FeatureToggleConstants.FT_SKIP_ITEMS_MAP);
+            } else {
+                System.setProperty(FeatureToggleConstants.FT_SKIP_ITEMS_MAP, previous);
+            }
+        }
+        assertEquals("form-private", form.getValueMap().get("formNote"));
+        assertEquals("outer-private", context.resourceResolver().getResource(outer).getValueMap().get("panelNote"));
+        assertEquals("inner-private", context.resourceResolver().getResource(outer + "/inner").getValueMap().get("panelNote"));
+    }
+
+    @Test
+    void testProxyPanelExclusionsCoverNestedComponentsWithoutFilteringOtherTypes() throws Exception {
+        String panelType = "core/fd/components/form/panelcontainer/v1/panelcontainer";
+        String proxyType = "test/components/private-panel";
+        context.create().resource("/apps/" + proxyType, "sling:resourceSuperType", panelType);
+        context.registerInjectActivateService(new ModelExportExclusionPolicy(),
+            "resourceTypes", new String[] { panelType },
+            "excludedProperties", new String[] { "/privateNote" });
+        context.registerInjectActivateService(new ModelExportExclusionPolicy(),
+            "resourceTypes", new String[] { proxyType },
+            "excludedProperties", new String[] { "/proxyNote" });
+        String outer = PATH_FORM_1 + "/private-outer";
+        context.create().resource(outer, "sling:resourceType", proxyType, "fieldType", "panel", "name", "outer",
+            "privateNote", "outer-private", "proxyNote", "proxy-private");
+        context.create().resource(outer + "/inner", "sling:resourceType", proxyType, "fieldType", "panel", "name", "inner",
+            "privateNote", "inner-private", "proxyNote", "inner-proxy-private");
+        context.create().resource(outer + "/inner/email", "sling:resourceType",
+            "core/fd/components/form/textinput/v1/textinput", "fieldType", "text-input", "name", "email",
+            "privateNote", "field-visible");
+        assertNotNull(context.resourceResolver().getResource(outer + "/inner/email").adaptTo(ComponentExporter.class));
+        String previous = System.getProperty(FeatureToggleConstants.FT_SKIP_ITEMS_MAP);
+        try {
+            for (boolean flatItems : new boolean[] { false, true }) {
+                System.setProperty(FeatureToggleConstants.FT_SKIP_ITEMS_MAP, Boolean.toString(flatItems));
+                FormContainer model = Utils.getComponentUnderTest(PATH_FORM_1, FormContainerImpl.class, context);
+                JsonNode exported = new ObjectMapper().readTree(Utils.getJson(model, Views.Publish.class));
+                assertEquals(Collections.singletonList("field-visible"), exported.findValuesAsText("privateNote"));
+                assertTrue(exported.findValues("proxyNote").isEmpty());
+            }
+        } finally {
+            if (previous == null) {
+                System.clearProperty(FeatureToggleConstants.FT_SKIP_ITEMS_MAP);
+            } else {
+                System.setProperty(FeatureToggleConstants.FT_SKIP_ITEMS_MAP, previous);
+            }
+        }
+        assertEquals("outer-private", context.resourceResolver().getResource(outer).getValueMap().get("privateNote"));
+    }
+
+    @Test
+    void testExportFiltersFinalPropertiesWithoutChangingServerProperties() throws Exception {
+        context.registerInjectActivateService(new ModelExportExclusionPolicy(),
+            "resourceTypes", new String[] { "core/fd/components/form/container/v2/container" },
+            "excludedProperties", new String[] { "/fd:submit" });
+        ModifiableValueMap resourceProperties = context.resourceResolver().getResource(PATH_FORM_SUBMISSION_VIEW)
+            .adaptTo(ModifiableValueMap.class);
+        resourceProperties.put("sling:resourceType", "core/fd/components/form/container/v2/container");
+        resourceProperties.put("publicNote", "retained");
+        FormConfigurationProvider configuration = mock(FormConfigurationProvider.class);
+        context.registerAdapter(Resource.class, FormConfigurationProvider.class, configuration);
+        context.currentResource(PATH_FORM_SUBMISSION_VIEW);
+        FormContainer formContainer = context.currentResource().adaptTo(FormContainer.class);
+
+        assertEquals(configuration, context.currentResource().adaptTo(FormConfigurationProvider.class));
+        assertTrue(formContainer.getProperties().containsKey(ReservedProperties.FD_SUBMIT_PROPERTIES));
+        JsonNode exported = new ObjectMapper().readTree(Utils.getJson(formContainer, Views.Publish.class));
+        assertFalse(exported.get("properties").has(ReservedProperties.FD_SUBMIT_PROPERTIES));
+        assertEquals("retained", exported.path("properties").path("publicNote").asText());
+        assertTrue(formContainer.getProperties().containsKey(ReservedProperties.FD_SUBMIT_PROPERTIES));
     }
 
     @Test
