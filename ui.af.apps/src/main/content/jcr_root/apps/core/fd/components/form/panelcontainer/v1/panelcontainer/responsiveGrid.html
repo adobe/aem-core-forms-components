@@ -52,7 +52,7 @@
          role="${container.roleAttribute}"
          data-placeholder-text="${'Please drag Panel components here' @ i18n}"
          style="${container.backgroundStyle @ context='styleString'}">
-        <div class="cmp-container__label-container" role="heading">
+        <div class="cmp-container__label-container" role="heading" aria-level="2">
           <div data-sly-call="${label.label @componentId=panel.id, labelValue=panel.label.value, labelVisible=panel.label.visible, labelRichText=panel.label.richText, bemBlock='cmp-container'}" data-sly-unwrap></div>
           <div data-sly-call="${questionMark.questionMark @componentId=panel.id, longDescription=panel.description, bemBlock='cmp-container'}" data-sly-unwrap></div>
         </div>

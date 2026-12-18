@@ -3,5 +3,6 @@
          data-sly-test="${labelValue && (labelVisible==null || labelVisible==true)}" 
          data-richtext="${labelRichText}"
          role="${isHeading ? 'heading' : ''}"
+         aria-level="${isHeading ? '2' : ''}"
          >${labelValue @ context = labelRichText ? 'html' : 'text'}</label>
 </template>
