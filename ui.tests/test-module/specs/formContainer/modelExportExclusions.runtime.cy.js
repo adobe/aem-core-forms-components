@@ -45,6 +45,28 @@ describe('Resource-type-scoped model export exclusions', () => {
         });
     }
 
+    function checkSubmission(model, page) {
+        expect(model.fieldType).to.equal('form');
+        expect(model.properties['fd:path']).to.equal(`${root}/${page}/jcr:content/guideContainer`);
+        if (page === 'actions/submit/email') {
+            const email = model.properties['fd:submit'].email;
+            ['mailto', 'cc', 'bcc'].forEach(property => expect(email[property]).to.deep.equal(stored[page][property]));
+        } else if (page === 'container/custom') {
+            ['restEndpointPostUrl', 'restEndpointConfigPath', 'workflowModel']
+                .forEach(property => expect(model.properties[property]).to.equal(stored[page][property]));
+            expect(model.properties['fd:submit'].actionType).to.equal(stored[page].actionType);
+        } else if (page === 'databinding/basic') {
+            expect(model.properties.schemaRef).to.equal(stored[page].schemaRef);
+            expect(model.properties['fd:schemaRef']).to.equal(stored[page].schemaRef);
+        } else if (page === 'panelcontainer/complex') {
+            const nodes = components(model);
+            const outer = nodes.find(node => node.name === 'panelcontainer1674624317616');
+            const inner = nodes.find(node => node.name === 'panelcontainer1675236396214');
+            expect(outer.properties.workflowModel).to.equal(stored[page].panelcontainer1.workflowModel);
+            expect(inner.properties.schemaRef).to.equal(stored[page].panelcontainer1.panelcontainer2.schemaRef);
+        }
+    }
+
     before(() => {
         pages.forEach(page => {
             request(`${componentPath(page)}.infinity.json`).then(({body}) => { stored[page] = body; });
@@ -73,14 +95,20 @@ describe('Resource-type-scoped model export exclusions', () => {
 
     describe('with the always-on OOTB resource-type policy', () => {
         pages.forEach(page => {
-            it(`filters ${page} component exports, including submission view`, () => {
-                [{}, submission].forEach(headers => {
-                    request(`${componentPath(page)}.model.json`, headers).then(({body}) => checkFiltered(body, page));
+            it(`filters ordinary ${page} component exports`, () => {
+                request(`${componentPath(page)}.model.json`).then(({body}) => checkFiltered(body, page));
+            });
+
+            it(`preserves ${page} submission configuration in component and page exports`, () => {
+                request(`${componentPath(page)}.model.json`, submission).then(({body}) => checkSubmission(body, page));
+                request(`${contextPath}${root}/${page}.model.json`, submission).then(({body}) => {
+                    const form = components(body).find(component => component.fieldType === 'form');
+                    checkSubmission(form, page);
                 });
             });
 
             it(`filters the complete ${page} page model`, () => {
-                request(`${contextPath}${root}/${page}.model.json`, submission).then(({body}) => {
+                request(`${contextPath}${root}/${page}.model.json`).then(({body}) => {
                     const form = components(body).find(component => component.fieldType === 'form');
                     checkFiltered(form, page);
                 });
@@ -92,7 +120,7 @@ describe('Resource-type-scoped model export exclusions', () => {
         });
 
         it('filters both existing nested panels but preserves the nonmatching text field', () => {
-            request(`${componentPath('panelcontainer/complex')}.model.json`, submission).then(({body}) => {
+            request(`${componentPath('panelcontainer/complex')}.model.json`).then(({body}) => {
                 const nodes = components(body);
                 const outer = nodes.find(node => node.name === 'panelcontainer1674624317616');
                 const inner = nodes.find(node => node.name === 'panelcontainer1675236396214');
@@ -104,7 +132,7 @@ describe('Resource-type-scoped model export exclusions', () => {
         });
 
         it('preserves public configuration on the existing REST form', () => {
-            request(`${componentPath('container/custom')}.model.json`, submission).then(({body}) => {
+            request(`${componentPath('container/custom')}.model.json`).then(({body}) => {
                 expect(body.properties.captchaSiteKey).to.equal('public-site-key');
                 expect(body.properties.restEndPointSource).to.equal(stored['container/custom'].restEndPointSource);
             });

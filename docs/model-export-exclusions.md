@@ -63,11 +63,24 @@ applies them after the complete getter, including subclass additions, has run. N
 fields, and fragments resolve the policy for their own component resource.
 Both the `items` array and `:items` map representations are supported.
 
-Filtering affects Jackson serialization, including the Sling model export and
-the embedded definition produced by `FormStructureParserImpl`. The selected
-properties are excluded regardless of Jackson view or a client-supplied
-submission header. Deploying the policy only on publish does not change author
-configuration.
+Filtering affects ordinary Jackson serialization, including the Sling model
+export and the embedded definition produced by `FormStructureParserImpl`,
+regardless of Jackson view. Deploying the policy only on publish does not change
+author configuration.
+
+Submission-marked exports bypass these configurable exclusions to preserve the
+existing submission contract. The existing
+`ComponentUtils.shouldIncludeSubmitProperties(request)` identifies requests whose
+`x-adobe-form-definition` header or attribute equals `submission`. The decision
+also applies to nested, resource-adapted components within that export.
+`FormStructureParserImpl` propagates the marker to its serializer, including when
+its existing Edge Delivery detection selects the submission view. Consequently,
+EDS-rendered embedded definitions can retain configured properties as well.
+Resource-only exports without a submission context remain filtered.
+
+The submission header can be supplied by an HTTP client. This bypass is a
+compatibility mechanism, not a way to distinguish a trusted backend from a public
+caller or to make the configured properties inaccessible to clients.
 
 Direct server-side calls to `getProperties()` and stored JCR configuration remain
 unchanged. Filtering copies the affected maps instead of modifying model state.
@@ -79,7 +92,7 @@ headless integrations affected by the selected exclusions before enabling them.
 The mechanism applies to Core models derived from `AbstractFormComponentImpl`.
 The public `FormConfigurationProvider` interface and its exported package version
 are unchanged. The serializer uses the internal implementation adapter, so replacing
-the public provider adapter does not bypass configured exclusions.
+the public provider adapter does not bypass configured exclusions in ordinary exports.
 Independently implemented APIs, serializers, and custom models that do
 not use the Core serialization path need their own integration; serializing the
 raw properties map directly does not invoke the component's serializer.
