@@ -19,9 +19,6 @@
   "maxFileSize": "4MB",
   "tooltip": "test-short-description",
   "accept": [
-    "audio/*",
-    "video/*",
-    "image/*",
     ".jpg",
     ".png"
   ],
